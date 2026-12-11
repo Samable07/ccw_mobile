@@ -1,0 +1,6 @@
+<!-- 夜间模式：仅覆盖系统栏图标明暗，其余主题定义见 values/themes.xml 的 Theme.Ccw_mobile.Base -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.Ccw_mobile" parent="Theme.Ccw_mobile.Base">
+        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+    </style>
+</resources>

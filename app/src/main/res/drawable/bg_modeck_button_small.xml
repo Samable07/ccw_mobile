@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 肩键/功能键：浅灰药丸（浮在暖白机身上的小键），按下压暗 -->
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="10dp" />
+            <gradient
+                android:startColor="#CCCAC5"
+                android:endColor="#C0BEB9"
+                android:angle="270" />
+            <stroke android:width="1dp" android:color="#ABA9A4" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="10dp" />
+            <gradient
+                android:startColor="#E2E0DB"
+                android:endColor="#D6D4CF"
+                android:angle="270" />
+            <stroke android:width="1dp" android:color="#C2C0BB" />
+        </shape>
+    </item>
+</selector>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 表情按钮着色：面板展开时用主题强调色，收起时用次要文字色 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:color="?attr/accentColor"
+        android:state_selected="true" />
+    <item android:color="@color/text_secondary" />
+</selector>

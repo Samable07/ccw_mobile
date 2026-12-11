@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 游玩时长页排序分段控件：选中项的圆角滑块 -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="5dp"
+    android:insetRight="5dp"
+    android:insetTop="4dp"
+    android:insetBottom="4dp">
+
+    <shape android:shape="rectangle">
+        <solid android:color="@color/tab_selected_bg" />
+        <corners android:radius="16dp" />
+    </shape>
+</inset>

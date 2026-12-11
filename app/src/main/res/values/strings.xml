@@ -1,0 +1,575 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CCW Mobile</string>
+    <string name="back_to_top">Back to top</string>
+    <string name="back">Back</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_hide_featured_icon">Hide featured icon</string>
+    <string name="settings_hide_featured_icon_desc">Featured badges are hidden on work and article cards</string>
+    <string name="settings_hide_user_badges">Hide user badges</string>
+    <string name="settings_hide_user_badges_desc">User badges are hidden in comment sections</string>
+    <string name="settings_show_playtime">Show playtime</string>
+    <string name="settings_show_playtime_desc">Show playtime on the work detail page</string>
+    <string name="settings_back_to_top">Back-to-top button</string>
+    <string name="settings_back_to_top_desc">Show a back-to-top button on scrolling pages</string>
+    <string name="settings_pin">Pin</string>
+    <string name="settings_pin_desc">Show the pinned strip on home and enable pinning on the work detail page</string>
+    <string name="detail_playtime">Playtime</string>
+    <string name="detail_playtime_under_hour">&lt;1 hr</string>
+    <string name="detail_playtime_hours">%1$.1f hr</string>
+    <string name="settings_works">Simulate</string>
+    <string name="settings_modeck_simulation">MoDeck</string>
+    <string name="settings_modeck_simulation_desc">Act as a MoDeck Pro if the project allows</string>
+    <string name="settings_play_floating_ball">Play page floating ball</string>
+    <string name="play_controls_visible">Show play controls</string>
+    <string name="play_controls_hidden">Hide play controls</string>
+    <string name="play_renderer_recovered">Low memory: the work has been reloaded</string>
+    <string name="settings_modeck_orientation">MoDeck default orientation</string>
+    <string name="modeck_orientation_pro">Pro (landscape)</string>
+    <string name="modeck_orientation_arcade">Arcade (portrait)</string>
+    <string name="settings_modeck_cast">Screen cast</string>
+    <string name="settings_modeck_cast_desc">Use the phone as a MoDeck controller and cast the game to a TV</string>
+
+    <!-- Custom keys: list page + editor -->
+    <string name="custom_keys_title">Custom keys</string>
+    <string name="custom_keys_intro">Set a key layout and key mapping for each work. When enabled, playing that work shows your keys instead of the work\'s own mobile controls.</string>
+    <string name="custom_keys_add_work">Add work</string>
+    <string name="custom_keys_empty">No custom keys yet. Tap \"Add work\" in the top right to start</string>
+    <string name="custom_keys_section">Configured</string>
+    <string name="custom_keys_count">%1$d layouts</string>
+    <string name="custom_keys_empty_title">No custom keys yet</string>
+    <string name="custom_keys_empty_desc">Set a key layout for a work and it will show up whenever you play</string>
+    <string name="custom_key_more">More</string>
+    <string name="custom_key_selected_count">%1$d selected</string>
+    <string name="custom_keys_no_candidates">No works to pick from. Play or pin a work first</string>
+    <string name="custom_keys_item_count">%1$d keys</string>
+    <string name="custom_keys_no_items">No keys added yet</string>
+    <string name="custom_keys_enabled">Enabled</string>
+    <string name="custom_keys_disabled">Off</string>
+    <string name="custom_keys_untitled">Work %1$s</string>
+    <string name="custom_keys_delete_title">Delete this layout?</string>
+    <string name="custom_keys_delete_message">The custom keys for \"%1$s\" will be deleted. This cannot be undone</string>
+    <string name="custom_key_add_joystick">Joystick</string>
+    <string name="custom_key_add_button">Button</string>
+    <string name="custom_key_test">Try</string>
+    <string name="custom_key_edit">Edit</string>
+    <string name="custom_key_save">Save</string>
+    <string name="custom_key_saved">Saved</string>
+    <string name="custom_key_delete">Delete</string>
+    <string name="custom_key_copy">Duplicate</string>
+    <string name="custom_key_layout_copy">Copy layout to clipboard</string>
+    <string name="custom_key_layout_import">Import layout from clipboard</string>
+    <string name="custom_key_layout_copied">Layout copied to clipboard</string>
+    <string name="custom_key_export_empty">The canvas is empty. Add a key first</string>
+    <string name="custom_key_import_invalid">The clipboard has no usable key layout</string>
+    <string name="custom_key_import_title">Import layout?</string>
+    <string name="custom_key_import_message">The %1$d keys on the clipboard will replace the current canvas</string>
+    <string name="custom_key_import_confirm">Import</string>
+    <string name="custom_key_imported">Layout imported</string>
+    <string name="custom_keys_not_set">Not set</string>
+    <string name="custom_keys_preview_empty">No keys yet. Tap here to start</string>
+    <string name="custom_keys_detail_hint">In normal mode, playing this work shows these keys and hides the work\'s own mobile controls; MoDeck mode keeps the MoDeck layout</string>
+    <string name="custom_key_editor_hint">Tap \"Joystick\" or \"Button\" above to add a key\nDrag to move, use the bottom-right handle to resize</string>
+    <string name="custom_key_keys">Keys</string>
+    <string name="custom_key_keys_none">Not set</string>
+    <string name="custom_key_keys_button">Button keys (multiple allowed)</string>
+    <string name="custom_key_keys_direction">%1$s direction keys (multiple allowed)</string>
+    <string name="custom_key_pick_direction">Choose a joystick direction</string>
+    <string name="custom_key_pick_hint">Tap keys to select several; tap again to deselect</string>
+    <string name="custom_key_shape">Shape</string>
+    <string name="custom_key_shape_circle">Circle</string>
+    <string name="custom_key_shape_round_rect">Rounded rect</string>
+    <string name="custom_key_label_hint">Text</string>
+    <string name="custom_key_opacity">Opacity</string>
+    <string name="custom_key_color">Color</string>
+    <string name="custom_key_up_arrow">↑</string>
+    <string name="custom_key_down_arrow">↓</string>
+    <string name="custom_key_left_arrow">←</string>
+    <string name="custom_key_right_arrow">→</string>
+    <string name="custom_key_space">Space</string>
+    <string name="custom_key_enter">Enter</string>
+    <string name="custom_key_shift">Shift</string>
+    <string name="custom_key_mouse_left">Mouse L</string>
+    <string name="cast_pick_device">Select a cast device</string>
+    <string name="cast_no_device">No cast device found. Make sure the receiver on your TV is on</string>
+    <string name="cast_not_supported">This device does not support screen casting</string>
+    <string name="cast_searching">Searching for cast devices on the Wi-Fi network…</string>
+    <string name="cast_failed">Cast failed, please try again</string>
+    <string name="cast_open_system">Open system cast settings (auto-take-over after TV connected)</string>
+    <string name="cast_open_system_hint">Please find \"Cast / Wireless display\" in system settings and connect your TV</string>
+    <string name="settings_color_palette">Accent color</string>
+    <string name="settings_stock_color">Stock-style charts</string>
+    <string name="settings_stock_color_desc">Candlestick chart: red for up, green for down</string>
+    <string name="settings_merge_notifications">Merge notifications</string>
+    <string name="settings_merge_notifications_desc">Group likes/favorites on the same work into one entry in Content interaction</string>
+    <string name="settings_day_light">Day mode</string>
+    <string name="day_light_follow_system">Follow system</string>
+    <string name="day_light_off">Off (always dark)</string>
+    <string name="day_light_on">On (always light)</string>
+    <string name="color_green">Green (default)</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_orange">Orange</string>
+    <string name="settings_footer">CCW Mobile · Settings are stored on this device</string>
+    <string name="settings_misc">Misc</string>
+    <string name="settings_clear_cache">Clear cache</string>
+    <string name="settings_friend_link">Friendly link (Gandi Mobile)</string>
+    <string name="settings_special_thanks">Special thanks</string>
+    <string name="open_link_failed">No browser available</string>
+    <string name="settings_calculating">Calculating…</string>
+    <string name="settings_cache_cleared">Cache cleared</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_article">Article</string>
+    <string name="settings_article_webview_render">Render content in webview</string>
+    <string name="settings_article_webview_render_desc">Render the article body with WebView, closer to the web layout</string>
+    <string name="language_follow_system">Follow system</string>
+    <string name="language_zh">简体中文</string>
+    <string name="language_en">English</string>
+
+    <!-- Tab Labels -->
+    <string name="tab_home">Home</string>
+    <string name="tab_feed">Feed</string>
+    <string name="tab_profile">Profile</string>
+    <string name="tab_article">Article</string>
+    <string name="tab_user">Users</string>
+    <string name="more">More</string>
+    <string name="toast_login_required">Please sign in first</string>
+    <string name="article_list_title">My Articles</string>
+    <string name="article_create">＋ New Article</string>
+    <string name="article_new">New</string>
+    <string name="article_filter_all">All</string>
+    <string name="article_filter_drafts">Drafts</string>
+    <string name="article_filter_published">Published</string>
+    <string name="article_list_empty_title">No articles yet</string>
+    <string name="article_list_empty">Nothing here yet — write your first article with the “New” button below.</string>
+    <string name="article_edit_title">Write Article</string>
+    <string name="article_save_draft">Save Draft</string>
+    <string name="article_publish">Publish</string>
+    <string name="article_add_cover">Add cover</string>
+    <string name="article_add_cover_image">Add Cover Image</string>
+    <string name="article_choose_cover_hint">Choose an image from your gallery</string>
+    <string name="article_cover_preview">Cover preview</string>
+    <string name="article_change_cover">Change cover</string>
+    <string name="article_change">Change</string>
+    <string name="article_title_hint">Enter a title…</string>
+    <string name="article_tag_discussion">Open Discussion</string>
+    <string name="article_tag_tutorial">Tutorial</string>
+    <string name="article_tag_studio">Studio</string>
+    <string name="article_excerpt_label">Excerpt</string>
+    <string name="article_excerpt_hint">Write a sentence to draw readers in (optional)</string>
+    <string name="article_format_heading">Heading</string>
+    <string name="article_format_heading_1">Heading 1</string>
+    <string name="article_format_heading_2">Heading 2</string>
+    <string name="article_format_heading_3">Heading 3</string>
+    <string name="article_format_heading_4">Heading 4</string>
+    <string name="article_format_heading_5">Heading 5</string>
+    <string name="article_format_heading_6">Heading 6</string>
+    <string name="article_format_bold">Bold</string>
+    <string name="article_format_underline">Underline</string>
+    <string name="article_format_bulleted_list">Bulleted list</string>
+    <string name="article_format_numbered_list">Numbered list</string>
+    <string name="article_format_quote">Quote</string>
+    <string name="article_style_title">Text style</string>
+    <string name="article_style_body">Body text</string>
+    <string name="article_undo">Undo</string>
+    <string name="article_redo">Redo</string>
+    <string name="article_content_hint">Start writing…</string>
+    <string name="article_char_count_zero">0 characters</string>
+
+    <!-- Home -->
+    <string name="search_hint">Search…</string>
+    <string name="empty_hint">No works available</string>
+    <string name="home_avatar_desc">Avatar</string>
+    <string name="home_checkin_desc">Check in</string>
+    <string name="home_search_desc">Search</string>
+    <string name="home_message_desc">Messages</string>
+    <string name="home_header_title">Discover Inspiration</string>
+    <string name="home_header_subtitle">Explore quality creations and rising stars</string>
+    <string name="home_today_recommend">Today\'s Recommendations</string>
+    <string name="home_intro_title">A smarter way to discover works truly worth following.</string>
+    <string name="home_intro_desc">Curated inspiration, emerging new works, and personal expressions—all at a glance in an immersive dark interface.</string>
+    <string name="home_excellent_desc">Editor\'s top picks</string>
+    <string name="home_potential_desc">Rising star works</string>
+    <string name="home_online_title">Online works</string>
+    <string name="home_online_desc">Multiplayer creations worth playing together</string>
+    <string name="home_featured_title">Highly recommended</string>
+    <string name="home_featured_desc">Works players rave about</string>
+    <string name="home_favorites_title">Favorites</string>
+    <string name="home_favorites_desc">Works you love</string>
+    <string name="home_weekly_title">Trending this week</string>
+    <string name="home_weekly_desc">Editor\'s top picks of the week</string>
+    <string name="weekly_empty">Nothing trending this week</string>
+    <string name="featured_empty">No featured works yet</string>
+    <string name="featured_load_failed">Failed to load, please try again</string>
+    <string name="home_more">View more</string>
+    <string name="home_pinned_title">Pinned</string>
+    <string name="home_pinned_unpin">Unpin</string>
+    <string name="online_empty">No online works yet</string>
+    <string name="online_view">View</string>
+
+    <!-- Home: Daily Almanac & Fortune -->
+    <string name="home_almanac_title">Dev Almanac</string>
+    <string name="home_almanac_yi">DO</string>
+    <string name="home_almanac_buyi">DON\'T</string>
+    <string name="home_fortune_title">Daily Luck</string>
+    <string name="home_fortune_untested">\u003F</string>
+    <string name="home_fortune_unit">pts</string>
+    <string name="home_fortune_hint">Tap to test today</string>
+    <string name="home_fortune_label_lucky">Legendary luck</string>
+    <string name="home_fortune_label_great">Great luck</string>
+    <string name="home_fortune_label_good">Good luck</string>
+    <string name="home_fortune_label_fair">Average luck</string>
+    <string name="home_fortune_label_bad">Unlucky today</string>
+    <string name="join_state">Join</string>
+
+    <!-- Feed -->
+    <string name="feed_title">Feed</string>
+    <string name="feed_following">Following</string>
+    <string name="feed_recommend">Recommended</string>
+    <string name="article_academy">Creator Academy</string>
+    <string name="home_join_day_sample">Day 365</string>
+    <string name="home_excellent_title">Featured works</string>
+    <string name="home_potential_title">Promising works</string>
+    <string name="empty_feed_hint">No feed updates</string>
+
+    <!-- Profile -->
+    <string name="profile_nickname">Guest</string>
+    <string name="profile_my_homepage">My Homepage</string>
+    <string name="profile_settings">Settings</string>
+    <string name="profile_playtime">Playtime</string>
+    <string name="profile_creation_center">Creation Center</string>
+    <string name="profile_section_content">My Content</string>
+    <string name="profile_section_general">General</string>
+
+    <!-- Personal info editor -->
+    <string name="profile_personal_info">Personal Info</string>
+    <string name="personal_info_signature_label">Signature</string>
+    <string name="personal_info_signature_hint">Introduce yourself in one line</string>
+    <string name="personal_info_intro_label">Bio</string>
+    <string name="personal_info_intro_hint">Tell others about your work, experience or interests</string>
+    <string name="personal_info_char_count">%1$d/%2$d</string>
+    <string name="personal_info_save">Save</string>
+    <string name="personal_info_saved">Saved</string>
+    <string name="personal_info_save_failed">Save failed</string>
+    <string name="personal_info_load_failed">Failed to load profile</string>
+    <string name="personal_info_discard_title">Discard changes?</string>
+    <string name="personal_info_discard_message">Your changes have not been saved. Leave anyway?</string>
+    <string name="personal_info_discard_confirm">Leave</string>
+
+    <!-- 游玩时长页 -->
+    <string name="playtime_sort_total">Total</string>
+    <string name="playtime_sort_recent">Last 2 weeks</string>
+    <string name="playtime_stat_total">Total playtime</string>
+    <string name="playtime_stat_recent">Last 2 weeks</string>
+    <string name="playtime_minutes">%d min</string>
+    <string name="playtime_hours">%1$.1f hr</string>
+    <string name="playtime_unknown_work">Unknown work</string>
+    <string name="playtime_empty">No playtime yet</string>
+    <string name="playtime_chart_today">Today</string>
+    <string name="playtime_chart_yesterday">Yesterday</string>
+    <string name="playtime_unit_minutes">min</string>
+    <string name="playtime_chart_prev">Previous 7 days</string>
+    <string name="playtime_chart_next">Next 7 days</string>
+    <!-- 柱状图纵轴刻度（尽量简短） -->
+    <string name="playtime_axis_hours_int">%d h</string>
+    <string name="playtime_axis_hours_dec">%1$.1f h</string>
+    <string name="playtime_axis_minutes">%d m</string>
+    <string name="playtime_axis_minutes_dec">%1$.1f m</string>
+
+    <!-- 作品详情页 -->
+    <string name="detail_missing_work" translatable="false">Work unavailable.</string>
+    <string name="detail_play_soon" translatable="false">Coming soon</string>
+    <string name="detail_remix" translatable="false">Remix %1$s</string>
+    <string name="detail_no_description" translatable="false">No description provided.</string>
+    <string name="detail_no_instruction" translatable="false">No instructions available.</string>
+    <string name="creation_play">Play</string>
+    <!-- 详情页下拉 Pin -->
+    <string name="detail_pin_hint">Keep pulling to pin</string>
+    <string name="detail_pin_ready">Release to pin</string>
+    <string name="detail_pin_unhint">Keep pulling to unpin</string>
+    <string name="detail_pin_unready">Release to unpin</string>
+    <string name="detail_pin_done">Pinned to home</string>
+    <string name="detail_pin_undo">Unpinned</string>
+
+    <!-- 文章详情页 -->
+    <string name="article_oid_placeholder" translatable="false">Article ID: %1$s</string>
+    <string name="article_loading" translatable="false">Loading…</string>
+    <string name="article_load_failed" translatable="false">Failed: %1$s</string>
+    <string name="article_empty_body" translatable="false">No content available.</string>
+    <!-- 视频播放页 -->
+    <string name="video_play_failed" translatable="false">Fail. Please try again.</string>
+    <string name="video_back" translatable="false">Back</string>
+    <string name="video_title" translatable="false">视频播放</string>
+    <string name="video_loading" translatable="false">正在加载视频…</string>
+    <string name="video_retry" translatable="false">重新加载</string>
+    <string name="video_lock" translatable="false">锁定屏幕</string>
+    <string name="video_unlock" translatable="false">解除锁定</string>
+    <string name="video_rotate" translatable="false">切换横竖屏</string>
+    <string name="video_replay" translatable="false">重新播放</string>
+    <string name="video_speed_2x" translatable="false">2× 倍速播放中</string>
+    <string name="image_preview" translatable="false">Image preview</string>
+    <string name="close" translatable="false">Close</string>
+    <string name="download" translatable="false">Save image</string>
+    <string name="image_saved">Image saved</string>
+    <string name="image_save_failed">Unable to save image</string>
+    <string name="image_load_failed">Unable to load image</string>
+    <string name="image_retry">Tap to retry</string>
+    <string name="image_share_failed">Unable to share image</string>
+
+    <!-- 代码块 -->
+    <string name="code_copy">Copy</string>
+    <string name="code_copied">Copied</string>
+
+    <!-- 更多菜单（右上角三个点）：复制/分享站内链接 -->
+    <string name="menu_copy_link">Copy link</string>
+    <string name="menu_share">Share</string>
+    <string name="menu_save_background">Save background image</string>
+    <string name="image_saving">Saving…</string>
+    <string name="image_loading_wait">Background is still loading, please try again shortly</string>
+    <string name="link_copied">Link copied</string>
+    <string name="share">Share</string>
+
+    <!-- 应用内更新 -->
+    <string name="settings_check_update">Check for updates</string>
+    <string name="settings_check_update_desc">Current version: %s</string>
+    <string name="update_title">New version %s available</string>
+    <string name="update_file_name">Installer: %s</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_preparing">Preparing…</string>
+    <string name="update_downloading">Downloading… %d%%</string>
+    <string name="update_download_failed">Download failed, please try again later</string>
+    <string name="update_need_install_permission">Please allow installing unknown apps first</string>
+    <string name="update_already_latest">You are on the latest version</string>
+    <string name="update_check_failed">Update check failed, please try again later</string>
+    <string name="common_unknown_title">Untitled</string>
+    <string name="common_unknown_author">Unknown author</string>
+    <string name="common_day_number">Day %d</string>
+    <string name="common_year_day_number">Year %1$d, Day %2$d</string>
+    <string name="home_solar_date">%1$d/%2$d · %3$s</string>
+    <string name="home_lunar_date">Lunar %1$s%2$s</string>
+    <string name="common_pause">Pause</string>
+    <string name="common_resume">Resume</string>
+    <string name="article_login_expired">Login expired. Please sign in again.</string>
+    <string name="article_load_list_failed">Failed to load articles</string>
+    <string name="article_favorites_login_hint">Log in to see your favorite articles</string>
+    <string name="article_favorites_empty">No favorite articles yet</string>
+    <string name="article_no_title">(Untitled)</string>
+    <string name="article_test_notice_title">Beta feature</string>
+    <string name="article_test_notice_message">The article feature is still under testing and may be incomplete or behave unexpectedly. We cannot guarantee that article data is saved correctly — please back up important content elsewhere.</string>
+    <string name="article_test_notice_ok">Got it</string>
+    <string name="article_published">Published</string>
+    <string name="article_draft">Draft</string>
+    <string name="article_publish_status">Publish</string>
+    <string name="article_unpublish">Unpublish</string>
+    <string name="article_updated_at">Updated %s</string>
+    <string name="article_delete_title">Delete article</string>
+    <string name="article_delete_message">Delete “%1$s”? This cannot be undone.</string>
+    <string name="article_delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="article_create_failed">Failed to create article</string>
+    <string name="article_create_missing_id">Failed to create article: response has no ID</string>
+    <string name="article_editor_notice_title">Editor notice</string>
+    <string name="article_editor_notice_message">This article contains %d unsupported content blocks (images, cards, etc.), shown as [[ccw:index|type]] placeholders.\n\nKeep placeholder lines unchanged. Editing or deleting them may damage the article.</string>
+    <string name="article_acknowledge">Got it</string>
+    <string name="article_cover">Cover image</string>
+    <string name="article_change_image">Change image</string>
+    <string name="article_clear_cover">Clear cover</string>
+    <string name="article_read_image_failed">Failed to read image</string>
+    <string name="article_image_too_large">Image exceeds 10 MB. Please compress it and try again.</string>
+    <string name="article_unsupported_image">Unsupported image format</string>
+    <string name="article_uploading">Uploading…</string>
+    <string name="article_cover_upload_failed">Cover upload failed: %s</string>
+    <string name="article_char_count">%d characters</string>
+    <string name="article_enter_title">Please enter a title</string>
+    <string name="article_enter_content">Please enter content</string>
+    <string name="article_select_tag">Please select at least one tag</string>
+    <string name="article_saving">Saving…</string>
+    <string name="article_saved">Saved</string>
+    <string name="article_publishing">Publishing…</string>
+    <string name="article_publish_button">Publish</string>
+    <string name="article_network_error">Network error</string>
+
+    <!-- 文章编辑页（重构版） -->
+    <string name="article_edit_title_edit">Edit Article</string>
+    <string name="article_default_title">Untitled</string>
+    <string name="article_state_unsaved">Unsaved</string>
+    <string name="article_state_saving">Saving…</string>
+    <string name="article_state_saved">Saved to drafts</string>
+    <string name="article_state_failed">Save failed · tap to retry</string>
+    <string name="article_preview">Preview</string>
+    <string name="article_preview_need_content">Write something before previewing</string>
+    <string name="article_cover_ratio_hint">16:9 recommended · at least 816×459</string>
+    <string name="article_section_tags">Category</string>
+    <string name="article_tags_hint">Pick the right category so more readers can find it</string>
+    <string name="article_tag_game_guide">Game Guide</string>
+    <string name="article_tag_novel">Novel Series</string>
+    <string name="article_tag_help">Creation Help</string>
+    <string name="article_tag_midnight">Midnight News</string>
+    <string name="article_section_excerpt">Excerpt</string>
+    <string name="article_section_body">Body</string>
+    <string name="article_ai_generate">AI</string>
+    <string name="article_ai_working">Generating…</string>
+    <string name="article_ai_need_content">Write some content first, then try AI again</string>
+    <string name="article_ai_failed">Failed to generate excerpt: %s</string>
+    <string name="article_insert_image">Insert image</string>
+    <string name="article_format_italic">Italic</string>
+    <string name="article_insert_card">Insert card</string>
+    <string name="article_heading_normal">Body text</string>
+    <string name="article_heading_level">Heading %1$d</string>
+    <string name="article_card_work">Work card</string>
+    <string name="article_card_user">User card</string>
+    <string name="article_image_action_title">Image</string>
+    <string name="article_image_action_switch">Replace image</string>
+    <string name="article_image_delete_title">Delete image</string>
+    <string name="article_card_action_switch_work">Switch work</string>
+    <string name="article_card_action_switch_type">Display style</string>
+    <string name="article_card_type_title">Display style</string>
+    <string name="article_card_type_min">Minimal</string>
+    <string name="article_card_type_card">Card</string>
+    <string name="article_card_type_stage">Stage</string>
+    <string name="article_card_type_tutorial">Tutorial example</string>
+    <string name="article_card_link_label">Work</string>
+    <string name="article_card_utype_text_link">Text link</string>
+    <string name="article_card_utype_brief">Thumbnail</string>
+    <string name="article_card_utype_normal">Small</string>
+    <string name="article_card_utype_rich">Large</string>
+    <string name="article_card_utype_crosswise">Horizontal</string>
+    <string name="article_insert_link">Insert link</string>
+    <string name="article_link_url_hint">https://…</string>
+    <string name="article_link_remove">Remove link</string>
+    <string name="article_link_edit">Edit link</string>
+    <string name="article_link_open">Open link</string>
+    <string name="article_link_title_hint">Title (optional)</string>
+    <string name="article_link_need_url">Enter a valid link (http/https)</string>
+    <string name="article_card_action_switch_user">Switch user</string>
+    <string name="article_card_action_delete">Remove card</string>
+    <string name="article_card_pick_work">Choose a work</string>
+    <string name="article_card_pick_user">Choose a user</string>
+    <string name="article_card_search_work">Search works or authors</string>
+    <string name="article_card_search_user">Search users</string>
+    <string name="article_card_empty">No results</string>
+    <string name="article_card_added">Card added</string>
+    <string name="article_card_section">Cards (%1$d)</string>
+    <string name="article_card_remove">Remove card</string>
+    <string name="article_card_removed">Card removed</string>
+    <string name="article_card_untitled">Untitled</string>
+    <string name="article_card_unknown_user">Unknown user</string>
+    <string name="article_card_dialog_cancel">Cancel</string>
+    <string name="article_card_stat_work">Works %1$d</string>
+    <string name="article_card_stat_follower">Followers %1$d</string>
+    <string name="article_card_stat_like">Likes %1$d</string>
+    <string name="article_empty_content">Nothing to save yet</string>
+    <string name="article_leave_title">Leave editor?</string>
+    <string name="article_leave_message">You have unsaved changes.</string>
+    <string name="article_leave_save">Save &amp; exit</string>
+    <string name="article_leave_discard">Discard</string>
+    <string name="article_leave_cancel">Keep editing</string>
+    <string name="article_publish_success_title">Submitted</string>
+    <string name="article_publish_success_message">Your article has been submitted. You\'ll be notified once it passes review.</string>
+    <string name="article_publish_sensitive">Publish failed: the content may contain sensitive information.</string>
+    <string name="article_publish_failed">Publish failed: %s</string>
+    <string name="article_auth_title">Account not verified</string>
+    <string name="article_auth_message">Articles published by unverified accounts go through manual review. Complete verification to get reviewed automatically.</string>
+    <string name="article_auth_go">Verify now</string>
+    <string name="article_auth_continue">Publish anyway</string>
+    <string name="article_blueprint_tag_added">Blueprint content detected — “Blueprint” tag added</string>
+    <string name="article_image_inserted">Image inserted</string>
+    <string name="article_image_replaced">Image replaced</string>
+    <string name="article_image_removed">Image removed</string>
+    <string name="message_system_notification">System notification</string>
+    <string name="message_community_notification">Community notification</string>
+    <string name="login_welcome">Welcome back</string>
+    <string name="login_subtitle">Sign in to your CCW account</string>
+    <string name="login_password">Password</string>
+    <string name="login_remember_password">Remember password</string>
+    <string name="login_button">Sign in</string>
+    <string name="article_body_tab">Body</string>
+    <string name="comments">Comments</string>
+    <string name="article_comment_hint">Write a comment...</string>
+    <string name="send">Send</string>
+    <string name="filter_title">Filter</string>
+    <string name="filter_featured">Featured</string>
+    <string name="filter_originality">Originality</string>
+    <string name="filter_update_time">Update time</string>
+    <string name="filter_sort_order">Sort order</string>
+    <string name="reset">Reset</string>
+    <string name="apply">Apply</string>
+    <string name="tab_work">Works</string>
+    <string name="potential_works_title">Potential works</string>
+    <string name="potential_works_empty">No potential works</string>
+    <string name="messages_title">Messages</string>
+    <string name="search_filter">Filter</string>
+    <string name="detail_cover">Work cover</string>
+    <string name="toast_already_liked">You have already liked this</string>
+    <string name="toast_like_success">Liked</string>
+    <string name="toast_like_failed">Could not like. Please try again later.</string>
+    <string name="toast_action_failed">Operation failed. Please try again later.</string>
+    <string name="toast_coin_success">Sent %1$d coins</string>
+    <string name="toast_coin_failed">Coin transfer failed</string>
+    <string name="toast_write_something">Write something first</string>
+    <string name="toast_auth_invalid">Login information is invalid. Please sign in again.</string>
+    <string name="toast_reply_success">Reply sent</string>
+    <string name="toast_comment_success">Comment sent</string>
+    <string name="toast_network_send_failed">Network error. Could not send.</string>
+    <string name="toast_profile_edit_coming_soon">Profile editing is coming soon</string>
+    <string name="toast_action_network_login_failed">Operation failed. Check your network or sign-in status.</string>
+    <string name="toast_empty_content">No content</string>
+    <string name="toast_login_success">Signed in</string>
+    <string name="toast_load_failed">Could not load. Please try again later.</string>
+    <string name="toast_reply_target_invalid">Reply target is no longer available</string>
+    <string name="toast_unknown_error">Unknown error</string>
+    <string name="toast_logout_success">Signed out</string>
+    <string name="dialog_logout_title">Sign out?</string>
+    <string name="dialog_logout_message">Are you sure you want to sign out?</string>
+    <string name="dialog_ok">OK</string>
+    <string name="toast_like_action_failed">Could not like</string>
+    <string name="toast_comment_wait">Article is still loading. Please try again shortly.</string>
+    <string name="toast_comment_auth_invalid">Login information is invalid. Please sign in again.</string>
+    <string name="toast_article_send_failed">Network error. Could not send.</string>
+    <string name="toast_article_coin_success">Sent %1$d coins</string>
+    <string name="toast_article_coin_failed">Coin transfer failed</string>
+
+    <!-- ===== 创作中心 · 数据看板 ===== -->
+    <string name="cc_tab_overall">Overview</string>
+    <string name="cc_tab_creation">By creation</string>
+    <string name="cc_period_yesterday">Yesterday</string>
+    <string name="cc_period_7d">7 days</string>
+    <string name="cc_period_30d">30 days</string>
+    <string name="cc_period_90d">90 days</string>
+    <string name="cc_metric_play_count">Plays</string>
+    <string name="cc_metric_play_time">Play time</string>
+    <string name="cc_metric_income">Coins</string>
+    <string name="cc_metric_favorite">Favorites</string>
+    <string name="cc_metric_comment">Comments</string>
+    <string name="cc_metric_share">Shares</string>
+    <string name="cc_metric_play_count_tip">Total plays of all published works in the period</string>
+    <string name="cc_metric_play_time_tip">Total play time of all works in the period</string>
+    <string name="cc_metric_income_tip">Coins earned in the period</string>
+    <string name="cc_metric_favorite_tip">Favorites gained in the period</string>
+    <string name="cc_metric_comment_tip">Comments received in the period</string>
+    <string name="cc_metric_share_tip">Times your works were shared in the period</string>
+    <string name="cc_unit_times">plays</string>
+    <string name="cc_unit_minute">min</string>
+    <string name="cc_unit_coin">coins</string>
+    <string name="cc_unit_person">people</string>
+    <string name="cc_unit_item">comments</string>
+    <string name="cc_section_trend">Trend</string>
+    <string name="cc_section_ranking">Works ranking</string>
+    <string name="cc_section_distribution">Distribution</string>
+    <string name="cc_dist_play_count">Plays per player</string>
+    <string name="cc_dist_play_time">Play time per player</string>
+    <string name="cc_pick_creation">Choose a work</string>
+    <string name="cc_empty">No data in this period</string>
+    <string name="cc_login_required">Sign in to see your stats</string>
+    <string name="cc_load_failed">Could not load stats</string>
+    <string name="cc_updated_hint">Data updates around 7 AM daily</string>
+    <string name="cc_chart_unit">Unit: %1$s</string>
+    <string name="cc_chart_unit_period">Unit: %1$s · %2$s</string>
+    <string name="cc_chart_no_data">No change in this period</string>
+    <string name="cc_candle_high_low">High %1$s · Low %2$s</string>
+    <string name="cc_untitled_creation">Untitled work</string>
+    <string name="cc_other_income">Other income</string>
+    <string name="cc_growth_up">▲ %1$s</string>
+    <string name="cc_growth_down">▼ %1$s</string>
+</resources>

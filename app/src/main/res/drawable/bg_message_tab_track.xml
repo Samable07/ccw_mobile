@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 消息页 Tab 底槽：低对比的圆角容器，托住 4 个等宽栏目 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/tab_track_bg" />
+    <corners android:radius="18dp" />
+</shape>

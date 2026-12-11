@@ -1,0 +1,107 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+        主题结构（便于日/夜间维护）：
+          Theme.Ccw_mobile.Base —— 完整主题定义（仅此一份，日/夜间共用）；
+          Theme.Ccw_mobile      —— 白天默认值，仅覆盖系统栏图标明暗；
+          values-night/themes.xml —— 夜间值，同样只覆盖系统栏图标明暗。
+        这样日/夜间差异集中在一两行，主题其余部分不会漂移。
+    -->
+    <style name="Theme.Ccw_mobile.Base" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- 主要颜色 -->
+        <item name="colorPrimary">@color/purple_500</item>
+        <item name="colorPrimaryVariant">@color/purple_700</item>
+        <item name="colorOnPrimary">@color/white</item>
+
+        <!-- 强调色默认绿色 -->
+        <item name="accentColor">@color/accent_teal</item>
+
+        <!-- 超链接颜色：跟随强调色。系统默认链接色为深蓝 #0000EE，在深色背景上几乎不可见 -->
+        <item name="android:textColorLink">?attr/accentColor</item>
+
+        <!-- 状态栏和系统导航栏：引用语义色，日/夜间自动切换 -->
+        <item name="android:statusBarColor">@color/status_bar</item>
+        <item name="android:navigationBarColor">@color/nav_bar</item>
+
+        <!-- 全面屏：内容延伸进挖孔/刘海区域，状态栏区域底色与状态栏色一致 -->
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="p">shortEdges</item>
+        <item name="android:windowBackground">@color/window_background</item>
+
+        <!-- 全局页面切换动画：进入＝新页从右滑入、旧页同步左移；返回＝反向滑动，替代系统原生动画 -->
+        <item name="android:windowAnimationStyle">@style/CcwWindowAnimation</item>
+
+        <!-- 全局关闭点击涟漪：控件高亮色/涟漪色统一置为透明。
+             selectableItemBackground(=?android:attr/selectableItemBackground) 的波纹色取自
+             colorControlHighlight，因此这里置透明即可让所有按下波纹不可见 -->
+        <item name="android:colorControlHighlight">@android:color/transparent</item>
+        <item name="colorControlHighlight">@android:color/transparent</item>
+        <item name="rippleColor">@android:color/transparent</item>
+    </style>
+
+    <!-- 全局 Activity 进出场动画（进出双方使用同插值器/时长，滑动过程中两窗严丝合缝） -->
+    <style name="CcwWindowAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/anim_slide_in_right</item>
+        <item name="android:activityOpenExitAnimation">@anim/anim_slide_out_left</item>
+        <item name="android:activityCloseEnterAnimation">@anim/anim_slide_in_left</item>
+        <item name="android:activityCloseExitAnimation">@anim/anim_slide_out_right</item>
+        <item name="android:taskOpenEnterAnimation">@anim/anim_slide_in_right</item>
+        <item name="android:taskOpenExitAnimation">@anim/anim_slide_out_left</item>
+        <item name="android:taskCloseEnterAnimation">@anim/anim_slide_in_left</item>
+        <item name="android:taskCloseExitAnimation">@anim/anim_slide_out_right</item>
+        <item name="android:taskToBackEnterAnimation">@anim/anim_slide_out_right</item>
+        <item name="android:taskToBackExitAnimation">@anim/anim_slide_in_left</item>
+    </style>
+
+    <!-- 图片预览：半透明窗口，滑动关闭时背景可透出下层页面 -->
+    <style name="Theme.Ccw_mobile.Translucent" parent="Theme.Ccw_mobile.Base">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+    </style>
+
+    <!-- 白天模式：浅色系统栏 + 深色状态栏图标 -->
+    <style name="Theme.Ccw_mobile" parent="Theme.Ccw_mobile.Base">
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+    </style>
+
+    <!-- 配色主题（仅切换强调色，日/夜间值在 colors.xml 中成对定义） -->
+    <style name="Theme.Ccw_mobile.AccentGreen">
+        <item name="accentColor">@color/accent_teal</item>
+    </style>
+
+    <style name="Theme.Ccw_mobile.AccentBlue">
+        <item name="accentColor">@color/accent_blue</item>
+    </style>
+
+    <style name="Theme.Ccw_mobile.AccentPurple">
+        <item name="accentColor">@color/accent_purple</item>
+    </style>
+
+    <style name="Theme.Ccw_mobile.AccentOrange">
+        <item name="accentColor">@color/accent_orange</item>
+    </style>
+    <style name="Widget.BottomNavView" parent="Widget.MaterialComponents.BottomNavigationView">
+        <!-- 底部导航项点击不产生涟漪 -->
+        <item name="itemRippleColor">@android:color/transparent</item>
+    </style>
+    <style name="roundedCircle">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!--
+        文章编辑页底部工具栏的图标按钮。
+        尺寸、内边距、图标色全部由这一处下发：图标色统一取 @color/icon_secondary，
+        该色在 values / values-night 各有一份，所以白天/夜间自动适配，不用在代码里判模式。
+        激活态（光标落在该样式里）由 ArticleEditActivity 换成圆角矩形底 + 强调色图标。
+    -->
+    <style name="Widget.Ccw.ToolIcon" parent="">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:padding">6dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">false</item>
+        <item name="android:tint">@color/icon_secondary</item>
+    </style>
+</resources>

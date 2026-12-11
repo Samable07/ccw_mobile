@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 表情面板退格键底板：整格热区里内缩出一枚圆角矩形按键（左右 6dp、上下 12dp），
+     所以它是横向的长方形键、不是方块；无描边、无涟漪 -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="6dp"
+    android:insetRight="6dp"
+    android:insetTop="12dp"
+    android:insetBottom="12dp">
+    <shape android:shape="rectangle">
+        <corners android:radius="10dp" />
+        <solid android:color="@color/surface_raised" />
+    </shape>
+</inset>

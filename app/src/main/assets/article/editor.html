@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="article.css">
+<style>
+  /* ===== 编辑态专用：版面与详情页正文完全共用 article.css，这里只补编辑态需要的东西 ===== */
+  html, body { overflow: visible; }
+  body { -webkit-user-select: text; user-select: text; }
+  #root {
+    outline: none;
+    min-height: 42vh;
+    padding-bottom: 2px;
+    caret-color: var(--accent);
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* 空段落必须留出可点的行高（CSS 里 p:empty 高度 0.7em 太窄，点不进去） */
+  #root p:empty { height: 1.4em; margin: 0 0 0.2em; }
+  #root p:has(> br:only-child) { height: 1.4em; margin: 0 0 0.2em; }
+  #root > *:first-child { margin-top: 0; }
+
+  /* 图片块：整块不可编辑，点一下弹原生面板（切换 / 删除） */
+  .ccw-img { position: relative; margin: 1.2em 0; }
+  .ccw-img > img { margin: 0 auto; }
+  .ccw-img::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-img);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+    pointer-events: none;
+  }
+
+  /* 卡片 / 无法表达的原生块：原样占位，点一下弹原生面板 */
+  .ccw-card { margin: 1.05em 0; }
+  .ccw-card > .w-card, .ccw-card > .u-card { margin: 0 auto; }
+  .ccw-ph {
+    margin: 0.9em 0;
+    padding: 10px 12px;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: calc(13px * var(--scale));
+    color: var(--fg2);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .ccw-ph::before {
+    content: "不可编辑内容";
+    display: inline-block;
+    margin-right: 8px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--surface-strong);
+    color: var(--fg2);
+  }
+
+  /* 编辑态：卡片里的关注按钮只是展示，不响应点击 */
+  .u-follow { pointer-events: none; }
+  ::selection { background: rgba(120, 170, 255, 0.28); }
+
+  /* 缩进的列表项（Markdown 里用行首空格表达层级，这里只做视觉缩进） */
+  li[data-indent="2"], li[data-indent="3"] { margin-left: 1.1em; }
+  li[data-indent="4"], li[data-indent="5"] { margin-left: 2.2em; }
+  li[data-indent="6"], li[data-indent="7"], li[data-indent="8"] { margin-left: 3.3em; }
+</style>
+</head>
+<body>
+<div id="root" contenteditable="true" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+<script>
+(function () {
+  'use strict';
+
+  var bridge = window.AndroidEditorBridge || null;
+  var root = document.getElementById('root');
+
+  /* ===== 标题「授权」机制 =====
+     浏览器的回车默认行为无法被所有输入法拦住：它会在一个 <h1> 里换行，甚至凭空造一个
+     新的 <h1>（实测产生 <h1>标题</h1><p><h1></h1></p>）。只靠拦事件修不干净。
+     所以反过来做：**只有明确由我们创建的标题元素才算合法**（打开草稿时解析出来的、
+     用户点工具栏 H1~H6 设出来的）。其余任何来源的 H1~H6 一律在输入后降级成正文 <p>。
+     这样无论浏览器/输入法怎么作妖，新行都不可能是标题。 */
+  var AUTH_HEADINGS = (function () {
+    try { return new WeakSet(); } catch (e) { return null; }
+  })();
+  var AUTH_FALLBACK = [];      // 极老内核没有 WeakSet 时退化成数组
+
+  function authorizeHeading(el) {
+    if (!el || el.nodeType !== 1 || !/^H[1-6]$/.test(el.tagName || '')) return;
+    if (AUTH_HEADINGS) AUTH_HEADINGS.add(el);
+    else AUTH_FALLBACK.push(el);
+  }
+
+  function isAuthorizedHeading(el) {
+    if (AUTH_HEADINGS) return AUTH_HEADINGS.has(el);
+    return AUTH_FALLBACK.indexOf(el) >= 0;
+  }
+
+  function authorizeHeadingsIn(scope) {
+    if (!scope || !scope.querySelectorAll) return;
+    var list = scope.querySelectorAll('h1,h2,h3,h4,h5,h6');
+    for (var i = 0; i < list.length; i++) authorizeHeading(list[i]);
+  }
+
+  var cardsData = {};
+  var ICON_IMG = {};
+  var ICONS = {
+    eye: '<svg viewBox="0 0 24 24"><path d="M10,12a2,2 0 1 0,4 0a2,2 0 0 0,-4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21,12c-2.4,4 -5.4,6 -9,6c-3.6,0 -6.6,-2 -9,-6c2.4,-4 5.4,-6 9,-6c3.6,0 6.6,2 9,6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    like: '<svg viewBox="0 0 24 24"><path d="M19.5,12.572l-7.5,7.428l-7.5,-7.428a5,5 0 1 1,7.5 -6.566a5,5 0 1 1,7.5 6.572" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    comment: '<svg viewBox="0 0 24 24"><path d="M18,4a3,3 0 0 1,3 3v8a3,3 0 0 1,-3 3h-5l-5,3v-3h-2a3,3 0 0 1,-3 -3v-8a3,3 0 0 1,3 -3h12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8,9h8M8,13h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    file: '<svg viewBox="0 0 24 24"><path d="M14,3v4a1,1 0 0 0,1 1h4M17,21h-10a2,2 0 0 1,-2 -2v-14a2,2 0 0 1,2 -2h7l5,5v11a2,2 0 0 1,-2 2zM10,13l-1,2l1,2M14,13l1,2l-1,2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    link: '<svg viewBox="0 0 24 24"><path d="M9,15l6,-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11,6l0.463,-0.536a5,5 0 0 1 7.071,7.072l-0.534,0.464" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13,18l-0.397,0.534a5.068,5.068 0 0 1 -7.127,0a4.972,4.972 0 0 1 0,-7.071l0.524,-0.463" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  /* ===================== 工具 ===================== */
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function attr(s) { return esc(s).replace(/'/g, '&#39;'); }
+  function str(v) { return v == null ? '' : String(v); }
+  function icon(name) {
+    var uri = ICON_IMG[name];
+    if (uri) return '<img class="ic" src="' + attr(uri) + '" alt="">';
+    return ICONS[name] || '';
+  }
+  function formatCount(value) {
+    var n = parseInt(value, 10) || 0;
+    function trim(v) { return String(v.toFixed(1)).replace('.0', ''); }
+    if (n >= 1000000) return trim(n / 1000000) + 'm';
+    if (n >= 10000) return trim(n / 10000) + 'w';
+    if (n >= 1000) return trim(n / 1000) + 'k';
+    return String(n);
+  }
+  function infoOf(ref) { return cardsData[ref.kind + ':' + ref.oid] || null; }
+
+  /* ===================== 行内 Markdown → HTML ===================== */
+
+  var INLINE_RE = new RegExp(
+    '(!\\[[^\\]]*\\]\\([^)\\s]*\\))' +          // 1 图片
+    '|(\\[[^\\]]*\\]\\((?:https?:\\/\\/|mailto:)[^)\\s]*\\))' + // 2 链接
+    '|(\\*\\*\\*[^*]+\\*\\*\\*)' +              // 3 粗斜
+    '|(\\*\\*[^*]+\\*\\*)' +                    // 4 粗
+    '|(\\*[^*]+\\*)' +                          // 5 斜
+    '|(~[^~]+~)' +                              // 6 下划线
+    '|(`[^`]+`)',                               // 7 行内代码
+    'g');
+
+  function inlineHtml(text) {
+    var stash = [];
+    function hold(html) { stash.push(html); return '\u0001' + (stash.length - 1) + '\u0001'; }
+    var out = str(text).replace(INLINE_RE, function (m, img, link, bi, b, it, u, code) {
+      if (img) {
+        var mi = /^!\[([^\]]*)\]\(([^)\s]*)\)$/.exec(img);
+        return hold('<img class="inline-img" src="' + attr(mi[2]) + '" alt="' + attr(mi[1]) + '">');
+      }
+      if (link) {
+        var ml = /^\[([^\]]*)\]\(([^)\s]*)\)$/.exec(link);
+        return hold('<a href="' + attr(ml[2]) + '">' + esc(ml[1]) + '</a>');
+      }
+      if (bi) return hold('<strong><em>' + esc(bi.slice(3, -3)) + '</em></strong>');
+      if (b) return hold('<strong>' + esc(b.slice(2, -2)) + '</strong>');
+      if (it) return hold('<em>' + esc(it.slice(1, -1)) + '</em>');
+      if (u) return hold('<u>' + esc(u.slice(1, -1)) + '</u>');
+      if (code) return hold('<code>' + esc(code.slice(1, -1)) + '</code>');
+      return m;
+    });
+    out = esc(out);
+    return out.replace(/\u0001(\d+)\u0001/g, function (m, i) { return stash[parseInt(i, 10)] || ''; });
+  }
+
+  /* ===================== 卡片 HTML（与详情页 render.html 同一套结构与类名） ===================== */
+
+  function statHtml(name, value) {
+    return '<span class="stat">' + icon(name) + '<span>' + esc(formatCount(value)) + '</span></span>';
+  }
+
+  function linkCardHtml(label, title, iconName) {
+    return '<div class="link-card">' +
+      '<span class="lc-icon">' + icon(iconName) + '</span>' +
+      '<span class="lc-label">' + esc(label) + '</span>' +
+      '<span class="lc-sep"></span>' +
+      '<span class="lc-title">' + esc(title) + '</span>' +
+      '</div>';
+  }
+
+  function workCardHtml(ref) {
+    var info = infoOf(ref) || {};
+    var type = str(ref.type).toUpperCase();
+    var title = str(info.title) || ref.label || '作品';
+    if (type === 'TEXT_LINK') return linkCardHtml('作品', title, 'file');
+
+    var large = type === 'STAGE_CARD' || type === 'TUTORIAL_EXAMPLE';
+    var cover = str(info.cover);
+    var coverHtml = '<div class="w-cover">' +
+      (cover ? '<img src="' + attr(cover) + '" alt="">' : '') +
+      (large ? '' : '<div class="w-fade"></div><div class="w-title">' + esc(title) + '</div>') +
+      '</div>';
+    var open = '<div class="w-card' + (large ? ' large' : '') + '">';
+    if (large) {
+      var author = str(info.author);
+      return open + coverHtml + '<div class="w-info"><div class="t">' + esc(title) + '</div>' +
+        (author ? '<div class="a">' + esc(author) + '</div>' : '') + '</div></div>';
+    }
+    var authorRow = '';
+    if (str(info.author) || str(info.avatar)) {
+      authorRow = '<div class="w-author">' +
+        (str(info.avatar) ? '<img src="' + attr(info.avatar) + '" alt="">' : '<span class="ph"></span>') +
+        '<span class="name">' + esc(str(info.author)) + '</span></div>';
+    }
+    return open + coverHtml +
+      '<div class="w-stats">' + statHtml('eye', info.views) + statHtml('like', info.likes) +
+      statHtml('comment', info.comments) + '</div>' + authorRow + '</div>';
+  }
+
+  function userCardHtml(ref) {
+    var info = infoOf(ref) || {};
+    var name = str(info.title) || ref.label || '用户';
+    var avatar = str(info.avatar);
+    var bio = str(info.bio);
+    var followed = !!info.followed;
+    return '<div class="u-card">' +
+      (avatar ? '<img class="avatar" src="' + attr(avatar) + '" alt="">' : '<span class="avatar"></span>') +
+      '<div class="u-main"><div class="u-head"><div class="u-name">' + esc(name) + '</div>' +
+      '<button type="button" class="u-follow' + (followed ? ' followed' : '') + '">' +
+      (followed ? '已关注' : '关注') + '</button></div>' +
+      (bio ? '<div class="u-bio">' + esc(bio) + '</div>' : '') +
+      '<div class="u-stats"><span>作品 ' + esc(formatCount(info.creationCount)) + '</span>' +
+      '<span>粉丝 ' + esc(formatCount(info.followerCount)) + '</span>' +
+      '<span>获赞 ' + esc(formatCount(info.likeCount)) + '</span></div></div></div>';
+  }
+
+  var CARD_LINE = /^\[\[card:([wu])\|([^|\]]*)\|(.*?)(?:\|(TEXT_LINK|WORK_CARD|STAGE_CARD|TUTORIAL_EXAMPLE|DEFAULT|BRIEF|NORMAL|RICH|CROSSWISE))?(?:\|(left|center|right))?\]\]$/;
+
+  function parseCardLine(line) {
+    var m = CARD_LINE.exec(str(line).trim());
+    if (!m) return null;
+    return { kind: m[1], oid: m[2], label: m[3], type: m[4] || (m[1] === 'u' ? 'RICH' : 'WORK_CARD') };
+  }
+
+  function cardBlockHtml(line) {
+    var ref = parseCardLine(line);
+    if (!ref) return '';
+    var inner = ref.kind === 'u' ? userCardHtml(ref) : workCardHtml(ref);
+    return '<div class="ccw-card" contenteditable="false" data-line="' + attr(line) + '">' + inner + '</div>';
+  }
+
+  function imageBlockHtml(url, alt) {
+    var line = '![' + str(alt) + '](' + str(url) + ')';
+    return '<div class="ccw-img" contenteditable="false" data-line="' + attr(line) + '">' +
+      '<img src="' + attr(url) + '" alt="' + attr(alt) + '"></div>';
+  }
+
+  function phBlockHtml(line) {
+    return '<div class="ccw-ph" contenteditable="false" data-line="' + attr(line) + '"></div>';
+  }
+
+  /* ===================== Markdown → HTML（一行 = 一个块，与原生转换一一对应） ===================== */
+
+  var HEADING_RE = /^(#{1,6})\s+(.*)$/;
+  var IMAGE_RE = /^!\[([^\]]*)\]\(([^)\s]*)\)$/;
+  var QUOTE_RE = /^>\s?(.*)$/;
+  var BULLET_RE = /^\s*[-*+]\s+(.*)$/;
+  var ORDERED_RE = /^\s*\d+[.、)）]\s+(.*)$/;
+
+  function parseMarkdown(md) {
+    var lines = str(md).replace(/\r\n?/g, '\n').split('\n');
+    var html = '';
+    var i = 0;
+    while (i < lines.length) {
+      var line = lines[i];
+      var t = line.trim();
+
+      // 列表：连续同类型行合成一个 ul / ol（保留行首缩进，嵌套列表不塌平）
+      if (BULLET_RE.test(line) || ORDERED_RE.test(line)) {
+        var ordered = !BULLET_RE.test(line);
+        html += ordered ? '<ol>' : '<ul>';
+        while (i < lines.length) {
+          var ln = lines[i];
+          var ob = !BULLET_RE.test(ln);
+          if (ob !== ordered) break;
+          var m0 = (ordered ? ORDERED_RE : BULLET_RE).exec(ln);
+          if (!m0) break;
+          var indent = /^\s*/.exec(ln)[0].length;
+          html += '<li data-indent="' + indent + '">' + inlineHtml(m0[1]) + '</li>';
+          i++;
+        }
+        html += ordered ? '</ol>' : '</ul>';
+        continue;
+      }
+
+      var m;
+      if ((m = HEADING_RE.exec(line))) {
+        var lv = m[1].length;
+        html += '<h' + lv + '>' + inlineHtml(m[2]) + '</h' + lv + '>';
+      } else if ((m = QUOTE_RE.exec(line))) {
+        html += '<blockquote>' + inlineHtml(m[1]) + '</blockquote>';
+      } else if ((m = IMAGE_RE.exec(t))) {
+        html += imageBlockHtml(m[2], m[1]);
+      } else if (/^\[\[card:/.test(t)) {
+        html += cardBlockHtml(t) || '<p>' + esc(t) + '</p>';
+      } else if (/^\[\[ccw:\d+/.test(t)) {
+        html += phBlockHtml(t);
+      } else if (t === '') {
+        html += '<p><br></p>';
+      } else {
+        html += '<p>' + inlineHtml(line) + '</p>';
+      }
+      i++;
+    }
+    return html || '<p><br></p>';
+  }
+
+  /* ===================== HTML → Markdown ===================== */
+
+  var BLOCK_TAGS = { P: 1, DIV: 1, H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1, BLOCKQUOTE: 1, UL: 1, OL: 1, PRE: 1, LI: 1 };
+
+  function inlineMd(node) {
+    var s = '';
+    var kids = node.childNodes || [];
+    for (var i = 0; i < kids.length; i++) {
+      var n = kids[i];
+      if (n.nodeType === 3) { s += n.textContent; continue; }
+      if (n.nodeType !== 1) continue;
+      var t = n.tagName;
+      if (t === 'BR') { s += ''; }
+      else if (t === 'STRONG' || t === 'B') s += '**' + inlineMd(n) + '**';
+      else if (t === 'EM' || t === 'I') s += '*' + inlineMd(n) + '*';
+      else if (t === 'U') s += '~' + inlineMd(n) + '~';
+      else if (t === 'CODE') s += '`' + n.textContent + '`';
+      else if (t === 'A') s += '[' + inlineMd(n) + '](' + str(n.getAttribute('href')) + ')';
+      else if (t === 'IMG') s += '![' + str(n.getAttribute('alt')) + '](' + str(n.getAttribute('src')) + ')';
+      // 历史坏数据里可能出现嵌套的标题/段落（<h1><h2>…</h2></h1>）：
+      // 这里只取里面的文字，不再叠一层前缀，避免越存越多 `# ##`
+      else if (/^(H[1-6]|P|DIV)$/.test(t)) s += inlineMd(n);
+      else if (BLOCK_TAGS[t]) s += ' ' + inlineMd(n);
+      else s += inlineMd(n);
+    }
+    return s;
+  }
+
+  function isEditorBlock(node) {
+    return node.classList && (node.classList.contains('ccw-card') ||
+      node.classList.contains('ccw-img') || node.classList.contains('ccw-ph'));
+  }
+
+  function blockLines(node, out) {
+    var tag = node.tagName;
+    if (isEditorBlock(node)) {
+      var line = node.getAttribute('data-line');
+      if (line != null) out.push(line);
+      return;
+    }
+    if (/^H[1-6]$/.test(tag)) { out.push(new Array(parseInt(tag.charAt(1), 10) + 1).join('#') + ' ' + inlineMd(node)); return; }
+    if (tag === 'BLOCKQUOTE') { out.push('> ' + inlineMd(node)); return; }
+    if (tag === 'UL' || tag === 'OL') {
+      var idx = 0;
+      for (var i = 0; i < node.children.length; i++) {
+        var li = node.children[i];
+        if (li.tagName !== 'LI') continue;
+        idx++;
+        var lead = parseInt(li.getAttribute('data-indent') || '0', 10) || 0;
+        var pad = lead > 0 ? new Array(lead + 1).join(' ') : '';
+        out.push(pad + (tag === 'OL' ? idx + '. ' : '- ') + inlineMd(li));
+      }
+      return;
+    }
+    if (tag === 'PRE') { out.push(inlineMd(node)); return; }
+    // P / DIV / 其它：一行一段
+    out.push(inlineMd(node).replace(/\n+/g, ' '));
+  }
+
+  function serialize() {
+    var out = [];
+    var kids = root.childNodes;
+    for (var i = 0; i < kids.length; i++) {
+      var n = kids[i];
+      if (n.nodeType === 3) {
+        var txt = n.textContent.replace(/\u200b/g, '');
+        if (txt.trim()) out.push(txt);
+        continue;
+      }
+      if (n.nodeType !== 1) continue;
+      blockLines(n, out);
+    }
+    return out.join('\n');
+  }
+
+  /* ===================== 主题 / 入口 ===================== */
+
+  function isDarkSurface(fgHex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(str(fgHex));
+    if (!m) return false;
+    var v = parseInt(m[1], 16);
+    var lum = (0.299 * ((v >> 16) & 255) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) / 255;
+    return lum > 0.6;
+  }
+
+  function applyTheme(theme) {
+    if (!theme) return;
+    var r = document.documentElement.style;
+    if (theme.fg) r.setProperty('--fg', theme.fg);
+    if (theme.fg2) r.setProperty('--fg2', theme.fg2);
+    if (theme.accent) r.setProperty('--accent', theme.accent);
+    if (theme.codeBg) { r.setProperty('--code-bg', theme.codeBg); r.setProperty('--raised', theme.codeBg); }
+    if (theme.surface) r.setProperty('--card-bg', theme.surface);
+    if (theme.line) r.setProperty('--line', theme.line);
+    if (theme.fontSize) {
+      var size = parseFloat(theme.fontSize);
+      r.setProperty('--base', theme.fontSize + 'px');
+      if (size > 0) r.setProperty('--scale', (size / 17).toFixed(3));
+    }
+    document.documentElement.setAttribute('data-theme', isDarkSurface(theme.fg) ? 'dark' : 'light');
+  }
+
+  /* ===================== 高度 / 光标回传 ===================== */
+
+  var lastHeight = -1;
+  function reportHeight() {
+    var h = Math.ceil(document.documentElement.getBoundingClientRect().height || 0);
+    if (!h) h = Math.ceil(document.body.scrollHeight || 0);
+    if (h === lastHeight) return;
+    lastHeight = h;
+    if (bridge && bridge.onContentHeight) {
+      try { bridge.onContentHeight(h); } catch (e) { /* ignore */ }
+    }
+  }
+
+  var lastCaret = '';
+  function reportCaret() {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    var rect = sel.getRangeAt(0).getBoundingClientRect();
+    if (!rect || (!rect.height && !rect.top)) return;
+    var key = Math.round(rect.top) + ':' + Math.round(rect.bottom);
+    if (key === lastCaret) return;
+    lastCaret = key;
+    if (bridge && bridge.onCaret) {
+      try { bridge.onCaret(Math.round(rect.top), Math.round(rect.bottom)); } catch (e) { /* ignore */ }
+    }
+  }
+
+  /* ===================== 工具栏状态 ===================== */
+
+  function closestTag(node, tags) {
+    while (node && node !== root) {
+      if (node.nodeType === 1 && tags.indexOf(node.tagName) >= 0) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  /* 光标在 Markdown 里的字符偏移：把「根节点起点 → 光标」的内容克隆出来序列化，长度即偏移。
+     原生侧插入图片/卡片/链接时就用这个偏移，与编辑区的 Markdown 完全对齐。 */
+  function mdOffset(node, offset) {
+    if (!node) return -1;
+    try {
+      var r = document.createRange();
+      r.selectNodeContents(root);
+      r.setEnd(node, offset);
+      var div = document.createElement('div');
+      div.appendChild(r.cloneContents());
+      var out = [];
+      for (var i = 0; i < div.childNodes.length; i++) {
+        var n = div.childNodes[i];
+        if (n.nodeType === 3) { if (n.textContent.trim()) out.push(n.textContent); continue; }
+        if (n.nodeType !== 1) continue;
+        blockLines(n, out);
+      }
+      return out.join('\n').length;
+    } catch (e) {
+      return -1;
+    }
+  }
+
+  /* 行内样式判定：只看「真正包在文字外面的」B/I/U 标签或内联声明，
+     不能用 queryCommandState('bold')——标题天生就是粗的，会让工具栏 B 按钮常亮。 */
+  function inlineMarkAt(node) {
+    var out = { bold: false, italic: false, underline: false };
+    var n = node;
+    while (n && n !== root) {
+      if (n.nodeType === 1) {
+        var t = n.tagName;
+        if (t === 'B' || t === 'STRONG') out.bold = true;
+        else if (t === 'I' || t === 'EM') out.italic = true;
+        else if (t === 'U') out.underline = true;
+        if (n.style) {
+          var fw = String(n.style.fontWeight || '').toLowerCase();
+          if (fw === 'bold' || fw === 'bolder' || parseInt(fw, 10) >= 600) out.bold = true;
+          if (String(n.style.fontStyle || '').toLowerCase() === 'italic') out.italic = true;
+          var td = String(n.style.textDecoration || n.style.textDecorationLine || '');
+          if (td.indexOf('underline') >= 0) out.underline = true;
+        }
+      }
+      n = n.parentNode;
+    }
+    return out;
+  }
+
+  function editorState() {
+    var sel = window.getSelection();
+    var heading = 0;
+    var h = closestTag(sel && sel.anchorNode, ['H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
+    if (h) heading = parseInt(h.tagName.charAt(1), 10);
+    var marks = inlineMarkAt(sel && sel.anchorNode);
+    var state = {
+      heading: heading,
+      bold: marks.bold,
+      italic: marks.italic,
+      underline: marks.underline,
+      bullet: !!closestTag(sel && sel.anchorNode, ['UL']),
+      ordered: !!closestTag(sel && sel.anchorNode, ['OL']),
+      quote: !!closestTag(sel && sel.anchorNode, ['BLOCKQUOTE']),
+      canUndo: safeEnabled('undo'),
+      canRedo: safeEnabled('redo'),
+      start: -1,
+      end: -1
+    };
+    if (sel && sel.rangeCount) {
+      var range = sel.getRangeAt(0);
+      state.start = mdOffset(range.startContainer, range.startOffset);
+      state.end = mdOffset(range.endContainer, range.endOffset);
+    }
+    return state;
+  }
+
+  function safeQuery(cmd) {
+    try { return document.queryCommandState(cmd); } catch (e) { return false; }
+  }
+  function safeEnabled(cmd) {
+    try { return document.queryCommandEnabled(cmd); } catch (e) { return false; }
+  }
+
+  var lastState = '';
+  function reportState(force) {
+    var s = editorState();
+    var key = JSON.stringify(s);
+    if (!force && key === lastState) return;
+    lastState = key;
+    if (bridge && bridge.onEditorState) {
+      try { bridge.onEditorState(key); } catch (e) { /* ignore */ }
+    }
+  }
+
+  /* ===================== 内容变更回传 ===================== */
+
+  var changeTimer = null;
+  var suppressChange = false;
+
+  function pushContent(immediate) {
+    if (suppressChange) return;
+    if (changeTimer) clearTimeout(changeTimer);
+    function fire() {
+      changeTimer = null;
+      if (bridge && bridge.onContentChanged) {
+        try { bridge.onContentChanged(serialize()); } catch (e) { /* ignore */ }
+      }
+      // 注意：这里不能再偷偷更新 lastState，否则紧接着的 selectionchange 会因「状态没变」被吃掉，
+      // 工具栏的选中态就永远刷不出来
+      reportState();
+    }
+    if (immediate) fire(); else changeTimer = setTimeout(fire, 120);
+  }
+
+  /* ===================== 光标工具 ===================== */
+
+  function placeCaret(node, atStart) {
+    var range = document.createRange();
+    range.selectNodeContents(node);
+    range.collapse(!!atStart);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  function caretAfter(el) {
+    var range = document.createRange();
+    range.setStartAfter(el);
+    range.collapse(true);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  function findTextNode(needle) {
+    if (!needle) return null;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    var n;
+    while ((n = walker.nextNode())) {
+      if (n.textContent && n.textContent.indexOf(needle) >= 0) return n;
+    }
+    return null;
+  }
+
+  /* 光标所在的「行级块」：段落 / 标题 / 引用 / 列表项（不是外层 ul） */
+  var INNER_BLOCK = /^(LI|BLOCKQUOTE|P|H[1-6]|PRE)$/;
+
+  function currentBlock() {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return null;
+    var node = sel.getRangeAt(0).startContainer;
+    if (node && node.nodeType === 3) node = node.parentNode;
+    while (node && node !== root) {
+      if (node.parentNode === root) return node;
+      if (node.nodeType === 1 && INNER_BLOCK.test(node.tagName)) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  /* ===================== 对外命令 ===================== */
+
+  var api = {};
+
+  api.setContent = function (md, focusLine, focusText) {
+    suppressChange = true;
+    root.innerHTML = parseMarkdown(md);
+    // 从 Markdown 解析出来的标题是「合法」标题（用户自己写的）
+    authorizeHeadingsIn(root);
+    // 兜底：历史草稿 / 粘贴进来的脏结构（块里套块、标题里套标题）在这里统一拉平
+    normalizeBlocks();
+    // 占位块里的卡片/图片数据没有时也要保证块存在（卡片已由 markdown 建成）
+    if (focusLine) {
+      var el = root.querySelector('[data-line="' + focusLine.replace(/"/g, '\\"') + '"]');
+      if (el) {
+        if (el.nextSibling) {
+          caretAfter(el);
+        } else {
+          // 是最后一个块：补一个空段落承接光标（占位块本身不可编辑）
+          var tail = document.createElement('p');
+          tail.appendChild(document.createElement('br'));
+          el.parentNode.appendChild(tail);
+          placeCaret(tail, true);
+        }
+      } else {
+        var tn = findTextNode(focusText);
+        if (tn) { var r = document.createRange(); r.setStart(tn, tn.textContent.length); r.collapse(true); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+        else { placeCaret(root, false); }
+      }
+    } else if (focusText) {
+      var node2 = findTextNode(focusText);
+      if (node2) {
+        var r2 = document.createRange();
+        r2.setStart(node2, node2.textContent.length);
+        r2.collapse(true);
+        var s2 = window.getSelection();
+        s2.removeAllRanges();
+        s2.addRange(r2);
+      } else { placeCaret(root, false); }
+    }
+    setTimeout(function () { suppressChange = false; }, 0);
+    reportHeight();
+    lastCaret = '';
+  };
+
+  /* ===== 块级样式（正文 / H1~H6 / 引用）：整块换标签，不走 formatBlock =====
+     走 execCommand('formatBlock') 在选中部分文字、或当前块是另一种标题时，
+     Chromium 会把新标签嵌进旧标签里（<h1><h2>…</h2></h1>），字号与间距叠在一起，
+     看起来就是「H1 和 H2 重叠」。这里自己整块替换，绝不嵌套。 */
+
+  function caretOffsetIn(node) {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return -1;
+    var r = sel.getRangeAt(0);
+    if (!node.contains(r.startContainer)) return -1;
+    var pre = document.createRange();
+    pre.selectNodeContents(node);
+    try { pre.setEnd(r.startContainer, r.startOffset); } catch (e) { return -1; }
+    return pre.toString().length;
+  }
+
+  function placeCaretAtText(node, offset) {
+    if (offset >= 0) {
+      var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, null, false);
+      var acc = 0, cur;
+      while ((cur = walker.nextNode())) {
+        var len = cur.nodeValue.length;
+        if (acc + len >= offset) {
+          var r = document.createRange();
+          try { r.setStart(cur, Math.max(0, Math.min(len, offset - acc))); } catch (e) { break; }
+          r.collapse(true);
+          var s = window.getSelection();
+          s.removeAllRanges();
+          s.addRange(r);
+          return;
+        }
+        acc += len;
+      }
+    }
+    placeCaret(node, false);
+  }
+
+  function setBlockTag(tag) {
+    var block = currentBlock();
+    if (!block) return;
+    // 点的是当前已有的块样式 → 回正文（再点一次取消）
+    var target = block.tagName === tag ? 'P' : tag;
+    if (block.tagName === target) return;
+
+    var offset = caretOffsetIn(block);
+    var el = document.createElement(target);
+    while (block.firstChild) el.appendChild(block.firstChild);
+    if (!el.childNodes.length) el.appendChild(document.createElement('br'));
+    // 用户点了工具栏的 H1~H6：这个标题是「授权」的，不会被自动降级
+    authorizeHeading(el);
+
+    if (block.tagName === 'LI') {
+      // 列表项要跳出列表：新块插到整个列表后面
+      var list = block.parentNode;
+      list.parentNode.insertBefore(el, list.nextSibling);
+      block.remove();
+      if (!list.children.length) list.remove();
+    } else {
+      block.parentNode.replaceChild(el, block);
+    }
+    placeCaretAtText(el, offset);
+  }
+
+  api.cmd = function (name) {
+    root.focus();
+    var sel = window.getSelection();
+    if (sel && !sel.rangeCount) {
+      var last = root.lastChild || root;
+      placeCaret(last, false);
+    }
+    try { document.execCommand('styleWithCSS', false, false); } catch (e) { /* ignore */ }
+
+    if (name === 'bold' || name === 'italic' || name === 'underline') {
+      document.execCommand(name, false, null);
+    } else if (name === 'undo' || name === 'redo') {
+      document.execCommand(name, false, null);
+    } else if (/^h[1-6]$/.test(name)) {
+      setBlockTag(name.toUpperCase());
+    } else if (name === 'p') {
+      setBlockTag('P');
+    } else if (name === 'ul') {
+      document.execCommand('insertUnorderedList', false, null);
+    } else if (name === 'ol') {
+      document.execCommand('insertOrderedList', false, null);
+    } else if (name === 'quote') {
+      setBlockTag('BLOCKQUOTE');
+    }
+    normalizeBlocks();
+    pushContent(true);
+    reportState();
+    reportHeight();
+  };
+
+  api.focus = function () { root.focus(); };
+  api.blur = function () { root.blur(); };
+  api.content = function () { return serialize(); };
+
+  /* 原生在光标处插入了新的 markdown 行：整体重渲染并把光标放到插入块之后 */
+  api.reloadWithFocus = function (md, focusLine, focusText) {
+    api.setContent(md, focusLine, focusText);
+  };
+
+  /* 跟随卡片数据补全等情况重渲染（保持滚动位置由原生处理） */
+  api.refreshPayload = function () {
+    var payload = readPayload();
+    cardsData = payload.cards || {};
+    ICON_IMG = payload.icons || {};
+    applyTheme(payload.theme);
+    var caretText = currentBlock() ? currentBlock().textContent : '';
+    var md = payload.content || '';
+    suppressChange = true;
+    root.innerHTML = parseMarkdown(md);
+    authorizeHeadingsIn(root);
+    setTimeout(function () { suppressChange = false; }, 0);
+    if (caretText) {
+      var tn = findTextNode(caretText.slice(0, 12));
+      if (tn) {
+        var r = document.createRange();
+        r.setStart(tn, Math.min(tn.textContent.length, 0));
+        r.collapse(true);
+        var s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+      }
+    }
+    reportHeight();
+  };
+
+  window.__ccwEditor = api;
+
+  /* ===================== 回车：一行一块，与原生编辑器同款手感 ===================== */
+
+  function newParagraph(tag) {
+    var p = document.createElement(tag || 'p');
+    p.appendChild(document.createElement('br'));
+    return p;
+  }
+
+  /* 行内「样式类」标签：换行后新行一律剥掉，只留纯文本 */
+  var INLINE_STYLE_TAGS = {
+    B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, STRIKE: 1, DEL: 1, INS: 1,
+    CODE: 1, MARK: 1, SMALL: 1, BIG: 1, SUB: 1, SUP: 1, SPAN: 1, FONT: 1
+  };
+
+  /** 递归剥掉节点树里的行内样式（保留文字、换行、图片、卡片等真实内容） */
+  function stripInlineStyle(node) {
+    var kids = Array.prototype.slice.call(node.childNodes);
+    for (var i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      if (c.nodeType !== 1) continue;
+      if (c.getAttribute && c.getAttribute('data-ccw-caret')) continue;   // 光标标记不能动
+      var tag = c.tagName;
+      if (tag === 'BR' || tag === 'IMG' || isEditorBlock(c)) continue;
+      if (INLINE_STYLE_TAGS[tag] || tag === 'A') {
+        stripInlineStyle(c);
+        while (c.firstChild) node.insertBefore(c.firstChild, c);
+        node.removeChild(c);
+      } else {
+        c.removeAttribute('style');
+        stripInlineStyle(c);
+      }
+    }
+  }
+
+  /** 清掉劈开后残留的空行内标签（否则转 Markdown 会留下 `****` 这类空标记） */
+  function pruneEmptyInline(node) {
+    var kids = Array.prototype.slice.call(node.childNodes);
+    for (var i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      if (c.nodeType !== 1) continue;
+      if (c.getAttribute && c.getAttribute('data-ccw-caret')) continue;   // 光标标记不能动
+      pruneEmptyInline(c);
+      if ((INLINE_STYLE_TAGS[c.tagName] || c.tagName === 'A') && !c.textContent.length &&
+          !c.querySelector('img')) {
+        node.removeChild(c);
+      }
+    }
+  }
+
+  /** 光标处把当前块劈成两块：光标之后的内容搬进新建的 [newTag] 块（不带原有行内样式） */
+  function splitCaretInto(newTag) {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return null;
+    var range = sel.getRangeAt(0);
+    range.deleteContents();
+    var block = currentBlock();
+    if (!block) return null;
+    var after = document.createRange();
+    after.setStart(range.startContainer, range.startOffset);
+    // 终点必须落在当前块「内部」：如果写成 setEndAfter(block)，按 DOM 规范
+    // 被部分包含的祖先节点会被克隆进片段，于是片段里带着块本身的副本，
+    // 拼进新块后就成了 <li><li>…</li></li>（有序列表两个序号叠在同一处）。
+    after.setEnd(block, block.childNodes.length);
+    var frag = after.extractContents();
+    var el = document.createElement(newTag);
+    el.appendChild(frag);
+    // 换行产生的新行不继承任何行内样式（粗体 / 斜体 / 下划线 / 代码 / 链接）
+    stripInlineStyle(el);
+    if (newTag === 'li' && block.getAttribute('data-indent')) {
+      el.setAttribute('data-indent', block.getAttribute('data-indent'));
+    }
+    if (!el.childNodes.length) el.appendChild(document.createElement('br'));
+    pruneEmptyInline(block);
+    if (!block.childNodes.length) block.appendChild(document.createElement('br'));
+    // 空标题行上回车：这一行直接变回正文，不留下一个空的 H1~H6
+    if (/^H[1-6]$/.test(block.tagName) && !block.textContent.trim()) {
+      block.parentNode.replaceChild(el, block);
+      placeCaret(el, true);
+      return el;
+    }
+    block.parentNode.insertBefore(el, block.nextSibling);
+    placeCaret(el, true);
+    return el;
+  }
+
+  /* 回车：在当前块里切开，新的一行一律是正文（不带标题 / 引用 / 行内样式） */
+  function doEnter() {
+    var block = currentBlock();
+    if (!block) {
+      var p0 = newParagraph('p');
+      root.appendChild(p0);
+      placeCaret(p0, true);
+      reportHeight();
+      return;
+    }
+
+    // 列表项：回车续下一项；空项回车退出列表
+    if (block.tagName === 'LI') {
+      var list = block.parentNode;
+      if (!block.textContent.trim()) {
+        var pExit = newParagraph('p');
+        list.parentNode.insertBefore(pExit, list.nextSibling);
+        block.remove();
+        if (!list.children.length) list.remove();
+        placeCaret(pExit, true);
+      } else {
+        splitCaretInto('li');
+      }
+      pushContent(true);
+      reportHeight();
+      return;
+    }
+
+    // 引用：回车继续引用；空引用回车回到正文
+    if (block.tagName === 'BLOCKQUOTE') {
+      if (!block.textContent.trim()) {
+        var bp = newParagraph('p');
+        block.parentNode.replaceChild(bp, block);
+        placeCaret(bp, true);
+      } else {
+        splitCaretInto('blockquote');
+      }
+      pushContent(true);
+      reportHeight();
+      return;
+    }
+
+    // 标题 / 段落回车 → 下一段一律回到正文
+    splitCaretInto('p');
+    pushContent(true);
+    reportHeight();
+  }
+
+  /* 软键盘的回车在部分输入法下不走 keydown（key 是 Unidentified / 229），
+     也会走 beforeinput 甚至 insertText("\n")，三处都接住，并且做一次去重 */
+  var lastEnterAt = 0;
+  function enterOnce() {
+    var now = Date.now();
+    if (now - lastEnterAt < 80) return;
+    lastEnterAt = now;
+    doEnter();
+    reportState();
+  }
+
+  root.addEventListener('keydown', function (e) {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key !== 'Enter' && e.keyCode !== 13) return;
+    e.preventDefault();
+    enterOnce();
+  });
+
+  root.addEventListener('beforeinput', function (e) {
+    var type = e.inputType;
+    if (type === 'insertParagraph' || type === 'insertLineBreak') {
+      e.preventDefault();
+      enterOnce();
+      return;
+    }
+    // 输入法把整段带换行的文字一次提交：逐行插入，行间走我们自己的回车
+    if (type === 'insertText' && e.data && e.data.indexOf('\n') >= 0) {
+      e.preventDefault();
+      var parts = e.data.split('\n');
+      for (var i = 0; i < parts.length; i++) {
+        if (i > 0) enterOnce();
+        if (parts[i]) document.execCommand('insertText', false, parts[i]);
+      }
+    }
+  });
+
+  /* ===== 兜底：极端情况下浏览器会直接在 H1 里换行、甚至复制出一个同样的 H1 =====
+     每次输入后检查「一个块里塞了多行」，把它拆回一行一块（第二行起一律正文 + 无行内样式）。 */
+
+  function segHasContent(nodes) {
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.nodeType === 3) { if (n.nodeValue.replace(/\s/g, '').length) return true; }
+      else if (n.nodeType === 1 && n.tagName !== 'BR') {
+        if (n.getAttribute && n.getAttribute('data-ccw-caret')) continue;   // 光标标记不算内容
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** 块级标签：出现在一个块「里面」就属于非法嵌套，必须拉平 */
+  var BLOCKY_TAGS = /^(P|DIV|H[1-6]|BLOCKQUOTE|UL|OL|PRE|FIGURE|SECTION|ARTICLE)$/;
+
+  /** 把一个块里的嵌套块 / br 断行全部拉平成同级的多个块；返回 true 表示 DOM 改过 */
+  function flattenBlock(block) {
+    var nodes = Array.prototype.slice.call(block.childNodes);
+    var segs = [], seg = [], touched = false;
+
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      // 块里套块（H1 里套 H2、H2 里套 H3、标题里套 P…）：内层整段独立成一个块
+      if (n.nodeType === 1 && !isEditorBlock(n) && BLOCKY_TAGS.test(n.tagName)) {
+        // 前面只有光标标记之类的空内容：并进内层块，别凭空多出一个空行
+        var carry = seg;
+        if (segHasContent(seg)) { segs.push({ nodes: seg, tag: null, src: null }); carry = []; }
+        seg = [];
+        segs.push({ nodes: carry.concat(Array.prototype.slice.call(n.childNodes)), tag: n.tagName, src: n });
+        touched = true;
+        continue;
+      }
+      if (n.nodeType === 1 && n.tagName === 'BR') {
+        seg.push(n);
+        segs.push({ nodes: seg, tag: null, src: null });
+        seg = [];
+        touched = true;
+        continue;
+      }
+      seg.push(n);
+    }
+    if (seg.length) segs.push({ nodes: seg, tag: null });
+    if (!touched) return false;
+
+    // 块尾用于占位的 br 不算换行；中间那些纯空段也丢掉，免得凭空多出空行
+    // 注意：带 tag 的段是「真的嵌套块」，哪怕没有文字也不能丢（否则嵌套永远拆不开）
+    while (segs.length > 1 && !segs[segs.length - 1].tag &&
+           !segHasContent(segs[segs.length - 1].nodes)) segs.pop();
+    for (var s = segs.length - 1; s > 0; s--) {
+      if (!segs[s].tag && !segHasContent(segs[s].nodes)) segs.splice(s, 1);
+    }
+    if (!segs.length) return false;
+    if (segs.length === 1 && !segs[0].tag) {
+      // 块尾只剩一个占位 br 且前面有内容：这个 br 不该渲染成空行，去掉它
+      var lastNode = block.lastChild;
+      if (lastNode && lastNode.nodeType === 1 && lastNode.tagName === 'BR' && block.textContent.trim()) {
+        block.removeChild(lastNode);
+        return true;
+      }
+      return false;                                        // 只是尾部 br，没有真换行
+    }
+
+    var outerTag = block.tagName === 'DIV' ? 'p' : (block.tagName === 'LI' ? 'li' : block.tagName);
+    var pieces = [];
+    for (var k = 0; k < segs.length; k++) {
+      var segTag = segs[k].tag || (k === 0 ? outerTag : (block.tagName === 'LI' ? 'li' : 'p'));
+      var el = document.createElement(segTag);
+      var part = segs[k].nodes.slice();
+      // 断点那个 br 是分隔符不是内容：非末段末尾的 br 丢掉，否则前半段多一行空行
+      if (k < segs.length - 1 && part.length && part[part.length - 1].tagName === 'BR') part.pop();
+      for (var j = 0; j < part.length; j++) el.appendChild(part[j]);
+      // 换行/拉平出来的新块一律不带行内样式；首段保留原样
+      if (k > 0 || segs[k].tag) stripInlineStyle(el);
+      // 内层块自己的标题身份要跟着搬过来（原本是授权标题就继续授权）
+      if (segs[k].src && isAuthorizedHeading(segs[k].src)) authorizeHeading(el);
+      pruneEmptyInline(el);
+      if (!el.childNodes.length) el.appendChild(document.createElement('br'));
+      pieces.push(el);
+    }
+
+    var parent = block.parentNode;
+    for (var m = 0; m < pieces.length; m++) parent.insertBefore(pieces[m], block);
+    parent.removeChild(block);
+    return true;
+  }
+
+  /** 光标在整篇正文里的文本偏移（拆分前后用来把光标放回原处） */
+  function caretTextOffset() {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return -1;
+    var r = sel.getRangeAt(0);
+    if (!root.contains(r.startContainer)) return -1;
+    var pre = document.createRange();
+    pre.selectNodeContents(root);
+    try { pre.setEnd(r.startContainer, r.startOffset); } catch (e) { return -1; }
+    return pre.toString().length;
+  }
+
+  function restoreCaretTextOffset(offset) {
+    if (offset < 0) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    var acc = 0, node;
+    while ((node = walker.nextNode())) {
+      var len = node.nodeValue.length;
+      if (acc + len >= offset) {
+        var r = document.createRange();
+        try { r.setStart(node, Math.max(0, Math.min(len, offset - acc))); } catch (e) { return; }
+        r.collapse(true);
+        var s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+        return;
+      }
+      acc += len;
+    }
+  }
+
+  /* ===================== 文档规范化（输入后必跑） =====================
+     两个不变量：
+     1. 块里不能再套块（H1 里套 H2 → 字号间距重叠）；
+     2. 不是我们授权创建的 H1~H6 一律降级成 <p>（浏览器/输入法自己造的标题）。
+     光标用「临时标记节点」保住：所有改动都只是搬家/换标签，标记会跟着走，
+     改完把光标放回标记处；标记万一被删掉才退回按文本偏移恢复。 */
+
+  function plantCaretMarker() {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return null;
+    try {
+      var r = sel.getRangeAt(0).cloneRange();
+      r.collapse(true);
+      var m = document.createElement('span');
+      m.setAttribute('data-ccw-caret', '1');
+      r.insertNode(m);
+      return m;
+    } catch (e) { return null; }
+  }
+
+  function restoreFromMarker(m) {
+    if (!m || !m.parentNode) return false;
+    try {
+      var r = document.createRange();
+      r.setStartAfter(m);
+      r.collapse(true);
+      m.parentNode.removeChild(m);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      return true;
+    } catch (e) {
+      try { if (m.parentNode) m.parentNode.removeChild(m); } catch (e2) { /* ignore */ }
+      return false;
+    }
+  }
+
+  /** 把非授权的标题整块换成正文段落（内容与光标都保留） */
+  function demoteUnauthorized() {
+    var changed = false;
+    var list = Array.prototype.slice.call(root.querySelectorAll('h1,h2,h3,h4,h5,h6'));
+    for (var i = 0; i < list.length; i++) {
+      var h = list[i];
+      if (isAuthorizedHeading(h)) continue;
+      if (isEditorBlock(h)) continue;
+      if (h.closest && h.closest('.ccw-card,.ccw-img,.ccw-ph')) continue;
+      // 标题里还套着块（<h3><h5>…</h5></h3>）：先交给 flattenRound 拆开，别把子块搬进 <p>
+      if (hasBlockyChild(h)) continue;
+      var p = document.createElement('p');
+      while (h.firstChild) p.appendChild(h.firstChild);
+      stripInlineStyle(p);
+      pruneEmptyInline(p);
+      if (!p.childNodes.length) p.appendChild(document.createElement('br'));
+      h.parentNode.replaceChild(p, h);
+      changed = true;
+    }
+    return changed;
+  }
+
+  /** 拉平一轮：root 直接子块里的嵌套块 / br 断行拆成同级多块 */
+  function flattenRound() {
+    var any = false;
+    var blocks = Array.prototype.slice.call(root.children);
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (!b.tagName || isEditorBlock(b)) continue;
+      if (!/^(P|DIV|H[1-6]|BLOCKQUOTE)$/.test(b.tagName)) continue;
+      if (flattenBlock(b)) any = true;
+    }
+    return any;
+  }
+
+  /** 块里是否还套着块级元素（非法嵌套） */
+  function hasBlockyChild(el) {
+    for (var i = 0; i < el.children.length; i++) {
+      var c = el.children[i];
+      if (!isEditorBlock(c) && BLOCKY_TAGS.test(c.tagName)) return true;
+    }
+    return false;
+  }
+
+  /** 块里是否有 br 断行（一行一块的原则：一个块里不该出现换行） */
+  function hasInnerBreak(el) {
+    var seen = false;
+    var kids = el.childNodes;
+    for (var i = 0; i < kids.length; i++) {
+      var n = kids[i];
+      if (n.nodeType === 1 && n.tagName === 'BR') {
+        if (seen) return true;
+        if (i < kids.length - 1) return true;
+        continue;
+      }
+      if (n.nodeType === 1 && n.getAttribute && n.getAttribute('data-ccw-caret')) continue;   // 光标标记
+      if (n.nodeType === 3 ? n.nodeValue.replace(/\s/g, '').length > 0 : true) seen = true;
+    }
+    return false;
+  }
+
+  /** 空块（只有空文本节点 / br / 光标标记）补一个占位 br，否则光标点不进去 */
+  function isEmptyBlock(b) {
+    for (var i = 0; i < b.childNodes.length; i++) {
+      var n = b.childNodes[i];
+      if (n.nodeType === 3) {
+        if (n.nodeValue.replace(/\s/g, '').length) return false;
+      } else if (n.nodeType === 1) {
+        if (n.getAttribute && n.getAttribute('data-ccw-caret')) continue;
+        if (n.tagName !== 'BR') return false;
+      } else {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function fillEmptyBlocks() {
+    var changed = false;
+    var blocks = Array.prototype.slice.call(root.children);
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (!b.tagName || isEditorBlock(b)) continue;
+      if (!/^(P|H[1-6]|BLOCKQUOTE)$/.test(b.tagName)) continue;
+      if (!b.querySelector('br') && isEmptyBlock(b)) {
+        b.appendChild(document.createElement('br'));
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  /** 顶层直接挂着文本 / 行内元素（拉平嵌套时可能漏出来）→ 兜进一个 p，别让它们裸奔 */
+  function wrapStrayNodes() {
+    var changed = false;
+    var kids = Array.prototype.slice.call(root.childNodes);
+    var group = [];
+    function flush(anchor) {
+      if (!group.length) return;
+      var p = document.createElement('p');
+      // appendChild 会把节点从 root 里摘走，这里顺带完成搬运
+      for (var i = 0; i < group.length; i++) p.appendChild(group[i]);
+      root.insertBefore(p, anchor);
+      group = [];
+      changed = true;
+    }
+    for (var i = 0; i < kids.length; i++) {
+      var n = kids[i];
+      // 光标标记是临时脚手架，不能包进 <p>（撤标记后会留下一个空段落）
+      if (n.nodeType === 1 && n.getAttribute && n.getAttribute('data-ccw-caret')) continue;
+      var blocky = n.nodeType === 1 &&
+        (isEditorBlock(n) || BLOCKY_TAGS.test(n.tagName) || n.tagName === 'UL' || n.tagName === 'OL');
+      if (blocky) { flush(n); continue; }
+      if (n.nodeType === 3 && !n.nodeValue.replace(/\s/g, '').length && !group.length) continue;
+      group.push(n);
+    }
+    flush(null);
+    return changed;
+  }
+
+  /** 有没有需要修的东西（没有就完全不动 DOM，避免光标标记造成无谓的 DOM 变动） */
+  function needsFix() {
+    var hs = root.querySelectorAll('h1,h2,h3,h4,h5,h6');
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i];
+      if (isAuthorizedHeading(h)) continue;
+      if (h.closest && h.closest('.ccw-card,.ccw-img,.ccw-ph')) continue;
+      return true;
+    }
+    var blocks = root.children;
+    for (var j = 0; j < blocks.length; j++) {
+      var b = blocks[j];
+      if (!b.tagName || isEditorBlock(b)) continue;
+      if (!/^(P|H[1-6]|BLOCKQUOTE|DIV)$/.test(b.tagName)) continue;
+      if (!b.querySelector('br') && isEmptyBlock(b)) return true;
+      if (hasBlockyChild(b) || hasInnerBreak(b)) return true;
+    }
+    // 顶层挂着裸文本 / 行内元素（不在任何块里）
+    for (var s = 0; s < root.childNodes.length; s++) {
+      var n = root.childNodes[s];
+      if (n.nodeType === 3) { if (n.nodeValue.replace(/\s/g, '').length) return true; }
+      else if (n.nodeType === 1 && !(n.getAttribute && n.getAttribute('data-ccw-caret')) &&
+               !isEditorBlock(n) && !BLOCKY_TAGS.test(n.tagName) &&
+               n.tagName !== 'UL' && n.tagName !== 'OL') return true;
+    }
+    return false;
+  }
+
+  var sanitizing = false;
+  function sanitize() {
+    if (sanitizing) return false;
+    if (!needsFix()) return false;
+    sanitizing = true;
+    var fallbackOffset = caretTextOffset();
+    var marker = plantCaretMarker();
+    var changed = false;
+    try {
+      // 先把嵌套/断行拉平成「一块一行」，再降级非法标题：
+      // 反过来的话降级会把内层块一起搬进 <p>，造出 <p> 套 <p>，序列化时就会漏出裸文本。
+      for (var round = 0; round < 6; round++) {
+        var any = flattenRound();
+        if (demoteUnauthorized()) any = true;
+        if (fillEmptyBlocks()) any = true;
+        if (wrapStrayNodes()) any = true;
+        if (!any) break;
+        changed = true;
+      }
+    } finally {
+      sanitizing = false;
+    }
+    if (!restoreFromMarker(marker) && changed) restoreCaretTextOffset(fallbackOffset);
+    // 标记撤掉之后可能才露出「空块」，这里补一次占位 br
+    fillEmptyBlocks();
+    return changed;
+  }
+
+  /* 兼容旧调用点 */
+  function normalizeBlocks() { return sanitize(); }
+
+  /* 输入 / 选区变化：输入即刻回传（原生每次插入/格式化都依赖最新的 Markdown 偏移） */
+  root.addEventListener('input', function () {
+    sanitize();
+    pushContent(true);
+    reportState();
+  });
+
+  /* 兜底：某些输入法连 input 事件都不按常理派发，直接盯 DOM 变化 */
+  if (window.MutationObserver) {
+    var moScheduled = false;
+    var mo = new MutationObserver(function () {
+      if (sanitizing || moScheduled) return;
+      moScheduled = true;
+      requestAnimationFrame(function () {
+        moScheduled = false;
+        if (sanitizing) return;
+        if (sanitize()) {
+          pushContent(true);
+          reportState();
+        }
+      });
+    });
+    mo.observe(root, { childList: true, subtree: true, characterData: true });
+  }
+
+  document.addEventListener('selectionchange', function () {
+    reportState();
+    reportCaret();
+  });
+  root.addEventListener('blur', function () { pushContent(true); });
+
+  /* 点击卡片 / 图片 / 链接：交给原生弹面板，WebView 内不导航 */
+  root.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var card = t.closest('.ccw-card');
+    if (card) {
+      e.preventDefault();
+      if (bridge && bridge.onTapCard) {
+        try { bridge.onTapCard(card.getAttribute('data-line') || ''); } catch (err) { /* ignore */ }
+      }
+      return;
+    }
+    var img = t.closest('.ccw-img');
+    if (img) {
+      e.preventDefault();
+      if (bridge && bridge.onTapImage) {
+        try { bridge.onTapImage(img.getAttribute('data-line') || ''); } catch (err) { /* ignore */ }
+      }
+      return;
+    }
+    var ph = t.closest('.ccw-ph');
+    if (ph) {
+      e.preventDefault();
+      return;
+    }
+    var a = t.closest('a[href]');
+    if (a) {
+      e.preventDefault();
+      if (bridge && bridge.onTapLink) {
+        try { bridge.onTapLink(a.getAttribute('href') || '', mdOffset(a, 0)); } catch (err) { /* ignore */ }
+      }
+    }
+  }, false);
+
+  /* 图片加载完成后高度会变 */
+  document.addEventListener('load', function (e) {
+    if (e.target && e.target.tagName === 'IMG') reportHeight();
+  }, true);
+  window.addEventListener('resize', reportHeight);
+  if (window.ResizeObserver) new ResizeObserver(function () { reportHeight(); }).observe(document.body);
+
+  /* ===================== 首次渲染 ===================== */
+
+  function readPayload() {
+    var payload = { content: '', cards: {}, icons: {}, theme: null };
+    try {
+      var raw = bridge && bridge.getPayload ? bridge.getPayload() : '{}';
+      payload = JSON.parse(raw || '{}');
+    } catch (e) { /* ignore */ }
+    return payload;
+  }
+
+  function boot() {
+    var payload = readPayload();
+    cardsData = payload.cards || {};
+    ICON_IMG = payload.icons || {};
+    applyTheme(payload.theme);
+    root.innerHTML = parseMarkdown(payload.content || '');
+    authorizeHeadingsIn(root);
+    reportHeight();
+    if (bridge && bridge.onEditorReady) {
+      try { bridge.onEditorReady(); } catch (e) { /* ignore */ }
+    }
+    // 首次进入把光标放在文末（不主动弹键盘，点一下即可接着写）
+    try {
+      placeCaret(root, false);
+    } catch (e) { /* ignore */ }
+  }
+
+  document.addEventListener('DOMContentLoaded', boot);
+  if (document.readyState !== 'loading') boot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,915 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <!-- 状态栏占位：固定不滚动，保证作品区/Tab 栏不顶进状态栏 -->
+    <View
+        android:id="@+id/status_strip"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/background"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/top_action_bar"
+        android:layout_width="0dp"
+        android:layout_height="52dp"
+        android:background="@color/background"
+        android:clickable="true"
+        android:elevation="24dp"
+        android:translationZ="24dp"
+        android:outlineProvider="none"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/status_strip">
+        <ImageView
+            android:id="@+id/btn_back"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_circle_overlay"
+            android:contentDescription="返回"
+            android:padding="9dp"
+            android:src="@drawable/ic_back"
+            android:tint="@color/top_action_icon" />
+        <TextView
+            android:id="@+id/tv_top_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="@color/text_primary"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:visibility="invisible" />
+        <ImageView
+            android:id="@+id/btn_more"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_circle_overlay"
+            android:contentDescription="更多"
+            android:padding="9dp"
+            android:src="@drawable/ic_more"
+            android:tint="@color/top_action_icon" />
+    </LinearLayout>
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:id="@+id/coordinator"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipChildren="false"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/status_strip">
+
+    <!-- ========== 头部（作品区）+ Tab 栏：共用同一滚动偏移，作品区滑出后 Tab 栏吸附顶部 ========== -->
+    <!-- 起点抬到顶栏顶部；paddingTop=52dp 抵掉头部负 margin，
+         封面顶与顶栏顶齐平（顶部 52dp 压在透明顶栏下），折叠后 Tab 栏停在顶栏下沿 -->
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/app_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/background"
+        android:clipToPadding="false"
+        android:paddingTop="52dp"
+        app:elevation="0dp"
+        android:stateListAnimator="@null">
+
+        <!-- 作品区：整体随内容滚动滑出视野 -->
+        <!-- marginTop=-52dp（顶栏高度）：头部上移，封面高度同步 +52dp，顶部与顶栏顶部齐平 -->
+        <LinearLayout
+            android:id="@+id/header_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="-52dp"
+            android:orientation="vertical"
+            app:layout_scrollFlags="scroll">
+
+            <!-- ========== 头部背景 ========== -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="272dp">
+
+                <ImageView
+                    android:id="@+id/iv_cover"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/polina_kondrashova_unsplash" />
+
+                <!-- 底部渐变 -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="120dp"
+                    android:layout_gravity="bottom"
+                    android:background="@drawable/bg_gradient_fade" />
+
+            </FrameLayout>
+
+    <!-- ========== 头像（独立于卡片，elevation 浮在卡片上方，避免被卡片裁剪） ========== -->
+            <FrameLayout
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:layout_marginStart="36dp"
+                android:layout_marginTop="-100dp"
+                android:elevation="6dp">
+
+                <!-- 卡片色圆环 -->
+                <View
+                    android:layout_width="86dp"
+                    android:layout_height="86dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_circle_card" />
+
+                <ImageView
+                    android:id="@+id/iv_avatar"
+                    android:layout_width="80dp"
+                    android:layout_height="80dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_avatar_placeholder"
+                    android:scaleType="centerCrop" />
+
+                <!-- 头像框 -->
+                <ImageView
+                    android:id="@+id/iv_avatar_frame"
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <!-- ========== 个人信息卡片 ========== -->
+            <LinearLayout
+                android:id="@+id/profile_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="-50dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/bg_profile_card"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingTop="64dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="20dp">
+
+                <!-- 关注按钮：贴卡片右上角；卡片 paddingTop=64、paddingEnd=20，
+                     marginTop=-44 使按钮上边框距卡片上边框 20dp，与右侧 20dp 间距对称 -->
+                <TextView
+                    android:id="@+id/btn_follow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="-44dp"
+                    android:layout_marginBottom="22dp"
+                    android:background="@drawable/bg_btn_secondary"
+                    android:gravity="center"
+                    android:minWidth="72dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="关注"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
+                <!-- 昵称 -->
+                <TextView
+                    android:id="@+id/tv_nickname"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="未登录"
+                    android:textColor="@color/text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <!-- 签名 -->
+                <TextView
+                    android:id="@+id/tv_signature"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="这个人很懒，什么都没写~"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp" />
+
+                <!-- ====== 统计数据 ====== -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="vertical">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="0.5dp"
+                        android:background="@color/overlay_subtle" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingVertical="14dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/stat_work_value"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/text_primary"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="作品"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/stat_follow_value"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/text_primary"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="粉丝"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/stat_like_value"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/text_primary"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="获赞"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/stat_favorite_value"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/text_primary"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="被收藏"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="0.5dp"
+                        android:background="@color/overlay_subtle" />
+                </LinearLayout>
+
+                <!-- ====== 操作按钮（暂时隐藏，后续再加） ====== -->
+                <TextView
+                    android:id="@+id/btn_edit_profile"
+                    android:layout_width="match_parent"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_btn_secondary"
+                    android:drawableStart="@drawable/ic_edit"
+                    android:drawablePadding="6dp"
+                    android:gravity="center"
+                    android:text="编辑资料"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Tab 栏：无 scroll flag，头部滑出后吸附在 AppBar 顶部 -->
+    <FrameLayout
+        android:id="@+id/tab_bar"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="16dp"
+        android:background="@color/background">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tab_message"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:foreground="@null"
+                        android:gravity="center"
+                        android:text="留言"
+                        android:textColor="@drawable/bg_tab_text"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tab_works"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:foreground="@null"
+                        android:gravity="center"
+                        android:text="作品"
+                        android:textColor="@drawable/bg_tab_text"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tab_articles"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:foreground="@null"
+                        android:gravity="center"
+                        android:text="文章"
+                        android:textColor="@drawable/bg_tab_text"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tab_favorites"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:foreground="@null"
+                        android:gravity="center"
+                        android:text="收藏"
+                        android:textColor="@drawable/bg_tab_text"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- 指示条：短圆条居中于当前栏目，位移由代码按栏目宽度跟随 -->
+            <View
+                android:id="@+id/tab_indicator"
+                android:layout_width="0dp"
+                android:layout_height="3dp"
+                android:layout_gravity="bottom|start"
+                android:background="@drawable/bg_tab_indicator" />
+    </FrameLayout>
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <!-- ========== 内容区：每个 Tab 独立滚动容器，各自记忆浏览进度 ========== -->
+    <FrameLayout
+        android:id="@+id/content_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <!-- ===== 留言 Tab ===== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll_message"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/section_message"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                    <!-- 个人简介 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:background="@drawable/bg_profile_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <!-- 折叠 header（与工程栏折叠模块一致） -->
+                        <LinearLayout
+                            android:id="@+id/header_bio"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:layout_width="3dp"
+                                android:layout_height="14dp"
+                                android:layout_marginEnd="6dp"
+                                android:background="?attr/accentColor" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="个人简介"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:textStyle="bold"
+                                tools:ignore="HardcodedText" />
+
+                            <ImageView
+                                android:id="@+id/arrow_bio"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:contentDescription="展开/折叠"
+                                android:src="@drawable/ic_enter_right"
+                                tools:ignore="ContentDescription" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/content_bio"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_bio"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:lineSpacingExtra="4dp"
+                                android:text="这个人很懒，什么都没写~"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- 留言板 -->
+                    <LinearLayout
+                        android:id="@+id/message_board_card"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_profile_card"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="留言板"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_message_count"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="共 0 条留言"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="0.5dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@color/overlay_subtle" />
+
+                        <!-- 评论列表 -->
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rv_comments"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:nestedScrollingEnabled="false"
+                            android:visibility="gone" />
+
+                        <!-- 空状态 -->
+                        <LinearLayout
+                            android:id="@+id/comments_empty"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingVertical="40dp"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:alpha="0.4"
+                                android:text="💬"
+                                android:textSize="40sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:text="暂无留言"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- ===== 作品 Tab ===== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll_works"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/section_works"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rv_works"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clipToPadding="false"
+                        android:nestedScrollingEnabled="false"
+                        android:padding="12dp"
+                        android:visibility="gone" />
+
+                    <!-- 空状态 -->
+                    <LinearLayout
+                        android:id="@+id/works_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingVertical="60dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:alpha="0.4"
+                            android:text="🎨"
+                            android:textSize="48sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="暂无作品"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- ===== 文章 Tab ===== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll_articles"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/section_articles"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rv_articles"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clipToPadding="false"
+                        android:nestedScrollingEnabled="false"
+                        android:padding="12dp"
+                        android:visibility="gone" />
+
+                    <!-- 空状态 -->
+                    <LinearLayout
+                        android:id="@+id/articles_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingVertical="60dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:alpha="0.4"
+                            android:text="📝"
+                            android:textSize="48sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="暂无文章"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- ===== 收藏 Tab ===== -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll_favorites"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/section_favorites"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rv_favorites"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clipToPadding="false"
+                        android:nestedScrollingEnabled="false"
+                        android:padding="12dp"
+                        android:visibility="gone" />
+
+                    <!-- 空状态 -->
+                    <LinearLayout
+                        android:id="@+id/favorites_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingVertical="60dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:alpha="0.4"
+                            android:text="⭐"
+                            android:textSize="48sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="暂无收藏"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </FrameLayout>
+
+    <!-- ========== 底部评论输入栏（悬浮在最下方；仅当留言板可见时显示，键盘弹出时贴键盘上沿） ========== -->
+    <LinearLayout
+        android:id="@+id/comment_input_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_reply_bar"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:layout_gravity="bottom">
+
+        <!-- 灰底铺满整条栏（含底部避让键盘/导航栏的 padding），键盘弹出时灰底正好顶到键盘上沿，
+             不会在栏底露出一条页面背景色的间隙 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+        <!-- 回复对象提示条（输入框上方）：左侧删除键取消回复（不清空已输入文本），右侧内容单行截断 -->
+        <LinearLayout
+            android:id="@+id/reply_target_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_reply_target"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="4dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/btn_clear_reply"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@null"
+                android:contentDescription="取消回复"
+                android:padding="7dp"
+                android:src="@drawable/ic_reply_target_close"
+                app:tint="@color/icon_secondary" />
+
+            <TextView
+                android:id="@+id/tv_reply_target"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- 输入区：输入框独占通栏一行，工具栏在输入框下方独立一行，互不挤占宽度 -->
+        <LinearLayout
+            android:id="@+id/reply_input_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="12dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="4dp">
+
+            <!-- 输入框：白底 6dp 圆角，通栏宽度；聚焦时由 ReplyInputBarHelper 展开到多行 -->
+            <FrameLayout
+                android:id="@+id/reply_input_container"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_reply_input">
+
+                <!-- 上下不留 padding（滚动时文字铺满圆角框）；CapsuleEditText 会把
+                     ![](url) 图片与 (分类_表情) 表情显示成可一键删除的文本胶囊 -->
+                <com.samable.ccw_mobile.widget.CapsuleEditText
+                    android:id="@+id/et_message"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:gravity="center_vertical"
+                    android:hint="写下你的留言..."
+                    android:inputType="textMultiLine"
+                    android:paddingStart="14dp"
+                    android:paddingTop="0dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="0dp"
+                    android:scrollbars="vertical"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/search_hint"
+                    android:textSize="15sp" />
+            </FrameLayout>
+
+            <!-- 工具栏：位于输入框下方，左侧表情 / 图片（40dp 热区），右侧实心「发送」（空输入时隐藏） -->
+            <LinearLayout
+                android:id="@+id/reply_toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/btn_emoji"
+                    android:layout_width="40dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="-8dp"
+                    android:background="@null"
+                    android:contentDescription="表情"
+                    android:padding="8dp"
+                    android:src="@drawable/selector_ic_emoji"
+                    app:tint="@color/selector_emoji_button_tint" />
+
+                <!-- 图片：从相册选图 → 上传 → 把 ![](url) 以文本形式插入输入框 -->
+                <ImageView
+                    android:id="@+id/btn_add_image"
+                    android:layout_width="40dp"
+                    android:layout_height="36dp"
+                    android:background="@null"
+                    android:contentDescription="图片"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_comment_image"
+                    app:tint="@color/selector_emoji_button_tint" />
+
+                <!-- 放大/缩小输入框：切换聚焦时的输入区高度（约 3.5 行 / 15.5 行）。
+                     图标随 isSelected 切换，但颜色固定为次要文字色（日夜模式自动适配），
+                     不设 ripple 背景，点击/切换时按钮不变色 -->
+                <ImageView
+                    android:id="@+id/btn_input_size"
+                    android:layout_width="40dp"
+                    android:layout_height="36dp"
+                    android:background="@null"
+                    android:contentDescription="放大或缩小输入框"
+                    android:padding="8dp"
+                    android:src="@drawable/selector_ic_comment_input_size"
+                    app:tint="@color/text_secondary" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <!-- 发送：强调色实心圆角矩形，仅输入框有内容时出现 -->
+                <TextView
+                    android:id="@+id/btn_send"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_comment_send"
+                    android:gravity="center"
+                    android:minWidth="64dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/send"
+                    android:textColor="@color/send_button_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+        </LinearLayout>
+
+        <include
+            android:id="@+id/emoji_panel"
+            layout="@layout/view_emoji_panel"
+            android:layout_width="match_parent"
+            android:layout_height="254dp" />
+    </LinearLayout>
+
+    <include layout="@layout/view_back_to_top" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|end" />
+
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

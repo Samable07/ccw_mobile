@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 正文里「最小」展示类型的作品卡片：与评论区链接卡片（LinkCards.LinkCardSpan）同款样式——
+     高 32dp 通栏，左侧类型图标 + 「作品」文案，竖向分隔线，右侧作品名（超长省略）。
+     由 ArticleCards.createInlineCard 为 TEXT_LINK 类型 inflate，经 ArticleCardSpan 画进正文。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="32dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:background="@drawable/bg_article_link_card">
+
+    <ImageView
+        android:id="@+id/iv_link_icon"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:contentDescription="作品"
+        android:src="@drawable/ic_file_code"
+        app:tint="?attr/accentColor" />
+
+    <TextView
+        android:id="@+id/tv_link_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:text="@string/article_card_link_label"
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp" />
+
+    <!-- 竖向分隔线 -->
+    <View
+        android:layout_width="1dp"
+        android:layout_height="16dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:background="@color/divider" />
+
+    <TextView
+        android:id="@+id/tv_link_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textColor="@color/text_primary"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end"
+        tools:text="逃离物理卷 v1.5.1" />
+</LinearLayout>

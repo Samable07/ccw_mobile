@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 保存状态点：6dp 圆点，颜色由 ArticleEditActivity.refreshSaveStateUi 按状态着色
+     （已保存/保存中=强调色，未保存=次级图标色，失败=危险红） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/icon_secondary" />
+    <size android:width="6dp" android:height="6dp" />
+</shape>

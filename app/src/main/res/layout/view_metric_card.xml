@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  指标卡内容：数值 / 名称 / 环比徽标（选中态背景由 MetricCardView 在代码里画）
+
+  高度全部用 wrap_content，靠 minHeight 统一基线：
+  数值行里如果出现「万」这类汉字，CJK 字体行高比纯数字高 3~4dp，
+  写死高度会让带「万」的卡片把第三行顶出卡片外被裁掉。
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="11dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="11dp">
+
+        <TextView
+            android:id="@+id/tv_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:minHeight="28dp"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            tools:text="1.2万" />
+
+        <TextView
+            android:id="@+id/tv_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:minHeight="16dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            tools:text="试玩次数" />
+
+        <TextView
+            android:id="@+id/tv_growth"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:minHeight="15dp"
+            android:textSize="10.5sp"
+            tools:text="▲ 12%" />
+    </LinearLayout>
+</merge>

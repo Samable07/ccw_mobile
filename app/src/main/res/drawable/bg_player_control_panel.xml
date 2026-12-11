@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 底部控制面板：悬浮圆角卡片，通透深色 + 细描边 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="20dp" />
+    <solid android:color="#73000000" />
+    <stroke
+        android:width="0.5dp"
+        android:color="#1AFFFFFF" />
+</shape>

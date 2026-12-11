@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- 基线 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4,19L20,19"
+        android:strokeColor="@color/icon_primary"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 折线（创作趋势） -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4,15L8,9L12,11L16,6L20,10"
+        android:strokeColor="@color/icon_primary"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+</vector>

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+    ============================ 配色架构说明 ============================
+    全部界面颜色使用下面的语义化名称引用，本文件中「白天模式（浅色）」默认值，
+    「夜间模式（深色）」的同名颜色定义�?values-night/colors.xml�?
+    主题�?DayNight（见 themes.xml），�?夜间�?AppCompatDelegate.setDefaultNightMode()
+    切换，界面资源自动取对应配置的值，新页面只需引用语义色即可同时适配两种模式�?
+    规则�?
+      1. 布局/drawable/代码中禁止硬编码十六进制颜色，一律引�?@color/语义名；
+      2. 叠加在照�?视频等媒体上的内容（悬浮返回键、封面标题）�?*_on_media / text_on_media�?
+         两种模式下都保持白色�?
+      3. 强调色（accent_*）白天版加深、夜间版提亮，保证两种背景下都可读；
+      4. 新增颜色时请�?values/ �?values-night/ 中成对添加�?
+    =====================================================================
+-->
+
+    <!-- Material 模板默认色（colorPrimary 等仍在使用，保留）-->
+    <color name="purple_200">#A5D6A7</color>
+    <color name="purple_500">#4CAF50</color>
+    <color name="purple_700">#2E7D32</color>
+    <color name="teal_200">#5CFF6D</color>
+    <color name="teal_700">#5CFF6D</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+
+    <!-- ===== 椤甸潰涓庡�?===== -->
+    <!-- 椤甸潰鑳屾櫙 -->
+    <color name="background">#F5F7FA</color>
+    <!-- 绐楀彛鑳屾櫙 / 鐘舵€佹�?/ 绯荤粺瀵艰埅鏍?-->
+    <color name="window_background">#F5F7FA</color>
+    <color name="status_bar">#F5F7FA</color>
+    <color name="nav_bar">#F5F7FA</color>
+    <!-- 鍗＄�?鍒楄〃椤硅〃闈?-->
+    <color name="surface">#FFFFFF</color>
+    <!-- 固定顶部操作栏：浅色模式使用白色，与页面浅色背景一�?-->
+    <color name="top_action_bar">#FFFFFF</color>
+    <!-- 顶栏返回/更多图标：浮在封面上，深浅色模式统一白色 -->
+    <color name="top_action_icon">#FFFFFF</color>
+    <!-- 鏃у崱鐗囪壊鍚嶏紝�?surface 鍚堝苟锛堝巻鍙插悕绉帮紝鏂颁唬鐮佽�?surface�?-->
+    <color name="surface_card">@color/surface</color>
+    <!-- 娆＄骇琛ㄩ潰锛氳緭鍏ユ銆佽兌鍥婃寜閽€佸浘鐗囧崰浣嶇瓑姣斿崱鐗囨繁涓€妗?-->
+    <color name="surface_raised">#EDF1F6</color>
+    <!-- 鎮诞鍗婇€忔槑琛ㄩ潰锛氬簳閮ㄥ鑸€佸洖鍒伴《閮ㄦ寜�?-->
+    <color name="surface_nav">#D9FFFFFF</color>
+    <color name="surface_nav_pressed">#CCDCE5EE</color>
+    <!-- 娓愬彉涓€岄€忔槑鍖栫殑琛ㄩ潰鑹层€嶏紙濡傚皝闈㈡笎鍙樺埌鍗＄墖鑹诧級 -->
+    <color name="surface_fade">#00FFFFFF</color>
+    <!-- 搴曢儴瀵艰埅姣涚幓鐠冧笉鍙敤鏃剁殑鍏滃簳�?-->
+    <color name="nav_blur_fallback">#CCFFFFFF</color>
+
+    <!-- ===== 鏂囨湰涓庡浘�?===== -->
+    <color name="text_primary">#1C2733</color>
+    <color name="text_secondary">#5F7186</color>
+    <!-- 鍙犲姞鍦ㄥ獟浣擄紙鐓х�?瑙嗛灏侀潰锛変笂鐨勬枃瀛楋紝涓ょ妯″紡閮戒负鐧借壊 -->
+    <color name="text_on_media">#FFFFFF</color>
+    <!-- 实心「发送」按钮上的文字：底色为强调色，两种模式都用白�?-->
+    <color name="send_button_text">#FFFFFF</color>
+    <!-- 强调色实心按钮上的文�?图标：白天强调色偏深用白字，夜间强调色提亮后改深字（�?values-night�?-->
+    <color name="text_on_accent">#FFFFFF</color>
+    <!-- 濯掍綋涓婄殑娆¤鏂囧瓧锛堜綔鑰呭悕銆佹帹鑽愯鏍囬琛岀瓑锛?-->
+    <color name="text_on_media_secondary">#B3FFFFFF</color>
+    <!-- 鍗＄墖搴曢儴 scrim 鍏滃簳鑹诧細灏侀潰涓婚鑹叉彁鍙栧け璐ユ椂浣跨敤锛屼繚璇佺櫧瀛楀彲璇?-->
+    <color name="scrim_fallback">#FF140508</color>
+    <!-- scrim 涓婄殑鑳跺泭鎸夐挳搴曪細鍗婇€忔槑鐧?-->
+    <color name="scrim_button_bg">#26FFFFFF</color>
+    <!-- 视频播放页：媒体上方固定配色，不随日夜模式变化 -->
+    <color name="media_scrim_start">#B3000000</color>
+    <color name="media_scrim_end">#00000000</color>
+    <color name="media_seek_track">#4DFFFFFF</color>
+    <color name="media_control_panel">#D91A2028</color>
+    <color name="media_control_stroke">#33FFFFFF</color>
+    <!-- 銆屼笉瀹溿€嶈兌鍥婂簳鑹诧細鐧藉ぉ妫曢噾銆佸闂存繁妫?-->
+    <color name="chip_buyi_bg">#FFEBBE</color>
+    <color name="chip_buyi_outline">#FFC957</color>
+    <!-- 甯歌鍥炬爣锛氬闂翠负鐧借壊/娴呰壊锛岀櫧澶╃炕杞负娣辫壊 -->
+    <color name="icon_primary">#1C2733</color>
+    <!-- 娆¤鍥炬爣锛堝師�?#9e9e9e 鐨勯偅涓€鎵癸級 -->
+    <color name="icon_secondary">#6E7B8A</color>
+    <color name="search_hint">#93A1B0</color>
+    <color name="nav_item_default">#8A94A6</color>
+    <color name="nav_item_unselected">#7C8B9D</color>
+    <!-- 鍘嗗彶鍚嶇О锛屽凡鏃犲紩鐢紱淇濈暀浠ラ槻鏃т唬鐮佸紩�?-->
+    <color name="nav_item_selected">#16A34A</color>
+    <color name="main_green">#16A34A</color>
+
+    <!-- 弹窗遮罩：底部选择弹窗背景压暗 -->
+    <color name="dialog_scrim">#59000000</color>
+
+    <!-- 统一弹窗模板按钮配色：浅色对应设计稿 #1F232B 主按�?/ #F1F3F6 次按�?-->
+    <color name="dialog_btn_primary">#1F232B</color>
+    <color name="dialog_btn_primary_text">#FFFFFF</color>
+    <color name="dialog_btn_secondary">#F1F3F6</color>
+
+    <!-- ===== 鍒嗛殧涓庡彔�?===== -->
+    <color name="divider">#E3E9F0</color>
+    <color name="divider_color">#1F1C2733</color>
+    <!-- 鐧藉ぉ鐗堢殑浣庨€忔槑搴﹀彔鍔狅細杈撳叆妗嗗簳銆佹弿杈广€佹按娉㈢�?-->
+    <color name="overlay_subtle">#0D1C2733</color>
+    <color name="overlay_stroke">#1F1C2733</color>
+    <color name="ripple">#331C2733</color>
+    <!-- 强调色实心按钮（评论发送胶囊）上的按压水波纹：半透明�?-->
+    <color name="ripple_on_accent">#33FFFFFF</color>
+    <!-- 评论输入栏灰底（微信/QQ 风格：输入框为灰底上的白色圆角块�?-->
+    <color name="reply_bar_bg">#E7ECF2</color>
+    <color name="list_item_pressed">#DCE4EE</color>
+    <color name="switch_track_off">#D8DFE8</color>
+    <!-- 消息�?Tab 分段控件：底槽与选中滑块（深色版�?values-night 成对定义�?-->
+    <color name="tab_track_bg">#E9EEF4</color>
+    <color name="tab_selected_bg">#FFFFFF</color>
+
+    <!-- ===== 瀵屾枃鏈紙Markdown/HTML 姝ｆ枃锛?===== -->
+    <color name="md_quote_bar">#E3E9F0</color>
+    <color name="md_code_bg">#EEF2F7</color>
+
+    <!-- ===== 寮鸿皟鑹诧紙鐧藉ぉ鐗堬細鍔犳繁浠ュ湪娴呰壊鑳屾櫙涓婁繚鎸佸彲璇伙�?===== -->
+    <color name="accent_teal">#16A34A</color>
+    <color name="accent_blue">#0284C7</color>
+    <color name="accent_purple">#7C3AED</color>
+    <color name="accent_orange">#D97706</color>
+    <!-- 危险操作（删除卡片等�?-->
+    <color name="accent_danger">#D93F3F</color>
+
+    <!-- 股票式涨跌配色（红涨绿跌）：仅「外�?> 股票涨跌外观」开启时使用 -->
+    <color name="stock_up">#E11D48</color>
+    <color name="stock_down">#059669</color>
+
+    <!-- ===== 游玩时长页柱状图调色板补充（夜间版在 values-night 成对定义�?===== -->
+    <color name="chart_pink">#DB2777</color>
+    <color name="chart_cyan">#0891B2</color>
+    <!-- 柱状图长按气泡底色：深底白字，两种模式下都保持深色（夜间版略提亮以区分深色卡片） -->
+    <color name="chart_tooltip_bg">#F01C2733</color>
+
+    <!-- ===== 棣栭〉榛勫巻/浜哄�?===== -->
+    <color name="almanac_buyi_text">#D97706</color>
+    <color name="fortune_untested_text">#8A94A6</color>
+
+    <!-- ===== 动态页（X 版式 + KukeChat 彩块视觉） =====
+         只给 ui/feed 使用：纯靠颜色分区，不用阴影、不用卡片描边。
+         夜间版在 values-night/colors.xml 成对定义（彩块色两模式相同，只在本文件定义）。 -->
+    <!-- 页面底色：X 是纯白 / 纯黑，动态页单独使用 -->
+    <color name="feed_bg">#FFFFFF</color>
+    <!-- 行分割线（极细，几乎不抢视线） -->
+    <color name="feed_line">#EFF3F4</color>
+    <!-- 次级文字 / 动作栏图标：比 text_secondary 更淡，符合 X 的灰阶 -->
+    <color name="feed_text_muted">#536471</color>
+    <!-- 媒体 / 引用卡 / 占位块底色 -->
+    <color name="feed_media">#F7F9F9</color>
+    <!-- 卡片底 / 话题绿（KukeChat 卡片） -->
+    <color name="feed_card">#FFFFFF</color>
+    <color name="feed_topic">#0F8A4F</color>
+    <!-- 链接与选中态（X 蓝） -->
+    <color name="feed_accent">#1D9BF0</color>
+    <!-- 点赞态（X 粉红） -->
+    <color name="feed_like">#F91880</color>
+    <!-- 主按钮（黑底白字 / 夜间反色），对应截图里那颗「Hand your work to Grok Bot」胶囊 -->
+    <color name="feed_pill">#0F1419</color>
+    <color name="text_on_feed_pill">#FFFFFF</color>
+    <!-- 海报卡底：无论是白昼还是夜间都保持近黑，彩块才够跳 -->
+    <color name="feed_poster">#0B0B10</color>
+    <color name="feed_poster_muted">#B3FFFFFF</color>
+
+    <!-- ===== 自定义按键编辑页（画布固定深色，与试玩页一致，不随日夜模式变化） =====
+         仅在自定义按键编辑页使用：固定深色画布 + 悬浮玻璃工具栏，不参与日/夜间切换。 -->
+    <color name="ck_canvas_top">#0B1218</color>
+    <color name="ck_canvas_bottom">#121C26</color>
+    <color name="ck_glass">#CC161F29</color>
+    <color name="ck_glass_stroke">#26FFFFFF</color>
+    <color name="ck_glass_button">#1FFFFFFF</color>
+
+    <!-- 彩块吉祥物配色（参考截图里的橙 / 紫 / 青 / 蓝 / 红 / 绿） -->
+    <color name="blob_orange">#FF8A1E</color>
+    <color name="blob_purple">#8B5CF6</color>
+    <color name="blob_teal">#10C4AE</color>
+    <color name="blob_blue">#2E7BFF</color>
+    <color name="blob_red">#FF3B5C</color>
+    <color name="blob_green">#22C55E</color>
+</resources>
+
+
+

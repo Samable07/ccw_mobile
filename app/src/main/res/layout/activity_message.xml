@@ -1,0 +1,609 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <!-- ========== 顶部返回按钮（样式与搜索页一致） ========== -->
+    <ImageView
+        android:id="@+id/iv_back"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="16dp"
+        android:contentDescription="@string/back"
+        android:elevation="4dp"
+        android:padding="10dp"
+        android:src="@drawable/ic_back"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- ========== 标题 ========== -->
+    <TextView
+        android:id="@+id/tv_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/messages_title"
+        android:textColor="@color/text_primary"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="@+id/iv_back"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/iv_back"
+        tools:ignore="HardcodedText" />
+
+    <!-- ========== Tab 栏：悬浮胶囊分段控件（选中块随页滑动的背景层 + 五个等宽栏目） ========== -->
+    <FrameLayout
+        android:id="@+id/tab_bar_container"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_message_tab_track"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:elevation="2dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/iv_back">
+
+        <!-- 选中背景块：宽高由代码对齐到栏目行（0dp 起始，避免 wrap_content 容器里被撑满） -->
+        <View
+            android:id="@+id/tab_indicator"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/bg_message_tab_indicator" />
+
+        <LinearLayout
+            android:id="@+id/tab_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal">
+
+            <!-- Tab 1: 作品互动 -->
+            <LinearLayout
+                android:id="@+id/tab_creation"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_message_tab_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="9dp"
+                android:paddingBottom="9dp">
+
+                <FrameLayout
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
+
+                    <ImageView
+                        android:id="@+id/iv_tab_creation"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="作品互动"
+                        android:src="@drawable/selector_ic_thumb"
+                        app:tint="@color/selector_message_tab_icon" />
+
+                    <TextView
+                        android:id="@+id/tv_badge_creation"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_badge_red"
+                        android:gravity="center"
+                        android:minHeight="15dp"
+                        android:minWidth="15dp"
+                        android:paddingStart="3dp"
+                        android:paddingEnd="3dp"
+                        android:textColor="@android:color/white"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:ignore="SmallSp" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tv_tab_creation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="互动"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+
+            <!-- Tab 2: 回复我的 -->
+            <LinearLayout
+                android:id="@+id/tab_reply"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_message_tab_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="9dp"
+                android:paddingBottom="9dp">
+
+                <FrameLayout
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
+
+                    <ImageView
+                        android:id="@+id/iv_tab_reply"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="回复"
+                        android:src="@drawable/selector_ic_message_chat"
+                        app:tint="@color/selector_message_tab_icon" />
+
+                    <TextView
+                        android:id="@+id/tv_badge_reply"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_badge_red"
+                        android:gravity="center"
+                        android:minHeight="15dp"
+                        android:minWidth="15dp"
+                        android:paddingStart="3dp"
+                        android:paddingEnd="3dp"
+                        android:textColor="@android:color/white"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:ignore="SmallSp" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tv_tab_reply"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="回复"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+
+            <!-- Tab 3: 好友分享 -->
+            <LinearLayout
+                android:id="@+id/tab_share"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_message_tab_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="9dp"
+                android:paddingBottom="9dp">
+
+                <FrameLayout
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
+
+                    <ImageView
+                        android:id="@+id/iv_tab_share"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="好友分享"
+                        android:src="@drawable/selector_ic_share"
+                        app:tint="@color/selector_message_tab_icon" />
+
+                    <TextView
+                        android:id="@+id/tv_badge_share"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_badge_red"
+                        android:gravity="center"
+                        android:minHeight="15dp"
+                        android:minWidth="15dp"
+                        android:paddingStart="3dp"
+                        android:paddingEnd="3dp"
+                        android:textColor="@android:color/white"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:ignore="SmallSp" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tv_tab_share"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="分享"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+
+            <!-- Tab 4: 系统通知 -->
+            <LinearLayout
+                android:id="@+id/tab_system"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_message_tab_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="9dp"
+                android:paddingBottom="9dp">
+
+                <FrameLayout
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
+
+                    <ImageView
+                        android:id="@+id/iv_tab_system"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="系统通知"
+                        android:src="@drawable/selector_ic_mail_opened"
+                        app:tint="@color/selector_message_tab_icon" />
+
+                    <TextView
+                        android:id="@+id/tv_badge_system"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_badge_red"
+                        android:gravity="center"
+                        android:minHeight="15dp"
+                        android:minWidth="15dp"
+                        android:paddingStart="3dp"
+                        android:paddingEnd="3dp"
+                        android:textColor="@android:color/white"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:ignore="SmallSp" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tv_tab_system"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="系统"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+
+            <!-- Tab 5: 社区通知（图标暂用 bell 占位，待替换） -->
+            <LinearLayout
+                android:id="@+id/tab_community"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_message_tab_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="9dp"
+                android:paddingBottom="9dp">
+
+                <FrameLayout
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
+
+                    <ImageView
+                        android:id="@+id/iv_tab_community"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="社区通知"
+                        android:src="@drawable/selector_ic_bell"
+                        app:tint="@color/selector_message_tab_icon" />
+
+                    <TextView
+                        android:id="@+id/tv_badge_community"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_badge_red"
+                        android:gravity="center"
+                        android:minHeight="15dp"
+                        android:minWidth="15dp"
+                        android:paddingStart="3dp"
+                        android:paddingEnd="3dp"
+                        android:textColor="@android:color/white"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:ignore="SmallSp" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tv_tab_community"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="社区"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- ========== 消息列表：每个 Tab 独立列表（支持拖拽双页同屏 + 预加载） ========== -->
+    <FrameLayout
+        android:id="@+id/messages_container"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tab_bar_container">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_tab_creation"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp"
+            android:overScrollMode="never" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_tab_reply"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp"
+            android:overScrollMode="never" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_tab_share"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp"
+            android:overScrollMode="never" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_tab_system"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp"
+            android:overScrollMode="never" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_tab_community"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp" />
+    </FrameLayout>
+
+    <!-- ========== 加载中 ========== -->
+    <ProgressBar
+        android:id="@+id/progress_bar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tab_bar_container" />
+
+    <!-- ========== 空态 ========== -->
+    <TextView
+        android:id="@+id/tv_empty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="暂无消息"
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tab_bar_container"
+        tools:ignore="HardcodedText" />
+    <!-- ========== 底部回复输入栏（点击"回复我的"消息文本弹出；键盘弹出时贴键盘上沿） ========== -->
+    <LinearLayout
+        android:id="@+id/reply_input_bar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@null"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <!-- 灰底只包在真正的控件区；底部留白区域保持透明，露出页面背景，
+             从而收起键盘/表情后不再有大块灰色"下巴" -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_reply_bar">
+
+        <!-- 回复对象提示条（输入框上方）：左侧删除键取消回复并收起输入栏，右侧内容单行截断 -->
+        <LinearLayout
+            android:id="@+id/reply_target_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_reply_target"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="4dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/btn_clear_reply"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@null"
+                android:contentDescription="取消回复"
+                android:padding="7dp"
+                android:src="@drawable/ic_reply_target_close"
+                app:tint="@color/icon_secondary" />
+
+            <TextView
+                android:id="@+id/tv_reply_target"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- 输入区：输入框独占通栏一行，工具栏在输入框下方独立一行，互不挤占宽度 -->
+        <LinearLayout
+            android:id="@+id/reply_input_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="12dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="4dp">
+
+            <!-- 输入框：白底 6dp 圆角，通栏宽度；聚焦时由 ReplyInputBarHelper 展开到多行 -->
+            <FrameLayout
+                android:id="@+id/reply_input_container"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_reply_input">
+
+                <!-- 上下不留 padding（滚动时文字铺满圆角框）；CapsuleEditText 会把
+                     ![](url) 图片与 (分类_表情) 表情显示成可一键删除的文本胶囊 -->
+                <com.samable.ccw_mobile.widget.CapsuleEditText
+                    android:id="@+id/et_message"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:gravity="center_vertical"
+                    android:hint="写下你的回复..."
+                    android:inputType="textMultiLine"
+                    android:paddingStart="14dp"
+                    android:paddingTop="0dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="0dp"
+                    android:scrollbars="vertical"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/search_hint"
+                    android:textSize="15sp" />
+            </FrameLayout>
+
+            <!-- 工具栏：位于输入框下方，左侧表情 / 图片 / 放大缩小（40dp 热区），右侧实心「发送」 -->
+            <LinearLayout
+                android:id="@+id/reply_toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/btn_emoji"
+                    android:layout_width="40dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="-8dp"
+                    android:background="@null"
+                    android:contentDescription="表情"
+                    android:padding="8dp"
+                    android:src="@drawable/selector_ic_emoji"
+                    app:tint="@color/selector_emoji_button_tint" />
+
+                <!-- 图片：从相册选图 → 上传 → 把 ![](url) 以文本形式插入输入框 -->
+                <ImageView
+                    android:id="@+id/btn_add_image"
+                    android:layout_width="40dp"
+                    android:layout_height="36dp"
+                    android:background="@null"
+                    android:contentDescription="图片"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_comment_image"
+                    app:tint="@color/selector_emoji_button_tint" />
+
+                <!-- 放大/缩小输入框：切换聚焦时的输入区高度（约 3.5 行 / 15.5 行） -->
+                <ImageView
+                    android:id="@+id/btn_input_size"
+                    android:layout_width="40dp"
+                    android:layout_height="36dp"
+                    android:background="@null"
+                    android:contentDescription="放大或缩小输入框"
+                    android:padding="8dp"
+                    android:src="@drawable/selector_ic_comment_input_size"
+                    app:tint="@color/text_secondary" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <!-- 发送：强调色实心圆角矩形，仅输入框有内容时出现 -->
+                <TextView
+                    android:id="@+id/btn_send"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_comment_send"
+                    android:gravity="center"
+                    android:minWidth="64dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/send"
+                    android:textColor="@color/send_button_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+        </LinearLayout>
+
+        <include
+            android:id="@+id/emoji_panel"
+            layout="@layout/view_emoji_panel"
+            android:layout_width="match_parent"
+            android:layout_height="254dp" />
+    </LinearLayout>
+
+    <include layout="@layout/view_back_to_top" android:layout_width="wrap_content" android:layout_height="wrap_content" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+</androidx.constraintlayout.widget.ConstraintLayout>

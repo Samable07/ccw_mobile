@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  联机大卡片封面底部渐变（默认态）
+  透明 → scrim 兜底色；运行时会被替换为「透明 → 封面主题色」
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="270"
+        android:startColor="#00140508"
+        android:endColor="@color/scrim_fallback"
+        android:type="linear" />
+</shape>

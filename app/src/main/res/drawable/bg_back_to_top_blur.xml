@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 与 bg_back_to_top 同形状（24dp 圆角），仅底色改为半透明以透出下层高斯模糊 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape>
+            <solid android:alpha="0.72" android:color="@color/surface_nav_pressed" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <solid android:alpha="0.6" android:color="@color/surface_nav" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+</selector>

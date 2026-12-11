@@ -1,0 +1,18 @@
+<resources>
+    <string name="coins_title">金币</string>
+    <string name="my_coins">我的金币</string>
+    <string name="coins_balance">%1$.2f</string>
+    <string name="coins_checked">已签到</string>
+    <string name="coins_checked_with_bucks">已签到 +%d</string>
+    <string name="coins_not_checked">未签到</string>
+    <string name="coins_unknown">—</string>
+    <string name="coins_load_failed">金币信息加载失败</string>
+    <string name="coins_checkin_success">签到成功</string>
+    <string name="coins_checkin_failed">签到失败</string>
+    <color name="coin_checked">#2E7D32</color>
+
+    <string name="checkin_prompt_title">每日签到</string>
+    <string name="checkin_prompt_message">欢迎回来！今天还没有签到，要领取今日金币吗？</string>
+    <string name="checkin_prompt_confirm">立即签到</string>
+    <string name="checkin_prompt_cancel">暂不</string>
+</resources>

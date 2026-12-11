@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 撤销：向左的弧形箭头（与工具栏其余图标同一视觉高度与线重） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:pivotX="12"
+        android:pivotY="12">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M7,8.5H13.5C16.537,8.5 19,10.963 19,14C19,17.037 16.537,19.5 13.5,19.5H9.5"
+            android:strokeColor="@color/icon_secondary"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.8" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M10.5,5L7,8.5L10.5,12"
+            android:strokeColor="@color/icon_secondary"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.8" />
+    </group>
+</vector>

@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="article.css">
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+  'use strict';
+
+  var bridge = window.AndroidBridge || null;
+
+  /* CCW 编辑器行内颜色样式 → 色值（与原生 DraftArticleRenderer.COLOR_STYLES 一致） */
+  var COLORS = {
+    grey1: '#FFFFFF', grey2: '#E8E6E6', grey3: '#C7C7C7', grey4: '#595959', grey5: '#000000',
+    blue1: '#E5F0FE', blue2: '#C8E0FE', blue3: '#0057E1', blue4: '#003A96', blue5: '#001D4B',
+    red1: '#F9C5B4', red2: '#F3A78F', red3: '#ED5829', red4: '#9E3B1B', red5: '#4F1D0E',
+    purple1: '#D2ACF7', purple2: '#BA83F0', purple3: '#8015E8', purple4: '#550E9B', purple5: '#2B074D',
+    green1: '#B1D3BB', green2: '#7FA88B', green3: '#407C51', green4: '#2B5336', green5: '#15291B'
+  };
+  var TAG_OF_STYLE = {
+    BOLD: 'b', ITALIC: 'i', UNDERLINE: 'u',
+    STRIKETHROUGH: 's', STRIKETHROUGHSTYLE: 's',
+    CODE: 'code', MONOSPACE: 'code'
+  };
+  var ALIGNS = { center: 1, left: 1, right: 1, justify: 1 };
+
+  /* ===================== 小工具 ===================== */
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function attr(s) { return esc(s).replace(/'/g, '&#39;'); }
+
+  function isSafeUrl(url) {
+    return typeof url === 'string' && /^https?:\/\//i.test(url);
+  }
+
+  function str(v) { return v == null ? '' : String(v); }
+
+  function firstString(obj) {
+    for (var i = 1; i < arguments.length; i++) {
+      var v = obj ? obj[arguments[i]] : null;
+      if (v != null && v !== '' && v !== 'null') return String(v);
+    }
+    return '';
+  }
+
+  function entityData(entity) {
+    var raw = entity ? entity.data : null;
+    if (!raw) return null;
+    if (typeof raw === 'object') return raw;
+    if (typeof raw === 'string') {
+      try { return JSON.parse(raw); } catch (e) { return null; }
+    }
+    return null;
+  }
+
+  function pickUrl(d) {
+    if (!d) return null;
+    var u = str(d.url) || str(d.src) || str(d.href);
+    return u || null;
+  }
+
+  /* 图片尺寸类型 → 宽度档位（与原生一致：LINK/BRIEF 50%，NORMAL 75%，FULLSCREEN 100%） */
+  function imageClass(type) {
+    var t = str(type).toUpperCase();
+    if (t === 'LINK' || t === 'BRIEF') return 'w-link';
+    if (t === 'NORMAL') return 'w-normal';
+    if (t === 'FULLSCREEN') return 'w-full';
+    return 'w-full';
+  }
+
+  /* ===================== 行内内容（样式 + 实体） ===================== */
+
+  function inlineHtml(text, styles, entities, entityMap, imageInline) {
+    var chars = str(text);
+    var n = chars.length;
+    var open = [];
+    var close = [];
+    var i;
+
+    function push(arr, idx, value) {
+      if (idx < 0 || idx > n) return;
+      (arr[idx] = arr[idx] || []).push(value);
+    }
+
+    (styles || []).forEach(function (range) {
+      var start = range.offset | 0;
+      var len = range.length | 0;
+      var end = start + len;
+      if (start < 0 || end > n || start > end) return;
+      var name = str(range.style);
+      var upper = name.toUpperCase();
+      if (TAG_OF_STYLE[upper]) {
+        var tag = TAG_OF_STYLE[upper];
+        push(open, start, '<' + tag + '>');
+        push(close, end, '</' + tag + '>');
+      } else if (COLORS[name.toLowerCase()]) {
+        push(open, start, '<span style="color:' + COLORS[name.toLowerCase()] + '">');
+        push(close, end, '</span>');
+      }
+    });
+
+    (entities || []).forEach(function (range) {
+      var start = range.offset | 0;
+      var len = range.length | 0;
+      var end = start + len;
+      if (start < 0 || end > n || start > end) return;
+      var entity = entityMap ? entityMap[str(range.key)] : null;
+      if (!entity) return;
+      var type = str(entity.type).toLowerCase();
+      var data = entityData(entity);
+      var url = pickUrl(data);
+      if (!url || !isSafeUrl(url)) return;
+
+      if (type.indexOf('image') >= 0) {
+        var cls = (imageInline === false ? 'w-full' : 'inline-img ' + imageClass(data.imageType));
+        push(open, start, '<img class="' + cls + '" src="' + attr(url) + '" data-zoom="1" alt="">');
+        push(close, end, '');
+      } else if (type.indexOf('video') >= 0 || type === 'embed') {
+        push(open, start, '<a href="' + attr(url) + '">');
+        push(close, end, '</a>');
+      } else {
+        push(open, start, '<a href="' + attr(url) + '">');
+        push(close, end, '</a>');
+      }
+    });
+
+    var out = '';
+    for (i = 0; i <= n; i++) {
+      var c = close[i];
+      if (c) for (var k = c.length - 1; k >= 0; k--) out += c[k];
+      var o = open[i];
+      if (o) for (var j = 0; j < o.length; j++) out += o[j];
+      if (i < n) out += esc(chars.charAt(i));
+    }
+    return out;
+  }
+
+  /* 段落对齐：优先取覆盖整段的行内样式，其次 block.data.textAlign */
+  function blockAlign(block, styles) {
+    var text = str(block.text);
+    var found = null;
+    (styles || []).forEach(function (range) {
+      if (found) return;
+      var name = str(range.style).toLowerCase();
+      if (ALIGNS[name] && (range.offset | 0) === 0 && (range.length | 0) >= text.length) found = name;
+    });
+    if (found) return found;
+    var data = block.data || {};
+    var align = str(data.textAlign).toLowerCase();
+    return ALIGNS[align] ? align : '';
+  }
+
+  /* ===================== 卡片 ===================== */
+
+  function cardRefOf(block, entityMap) {
+    var entityKey = null;
+    var ranges = block.entityRanges || [];
+    if (ranges.length && ranges[0]) entityKey = str(ranges[0].key);
+    var data = block.data || {};
+    if (!entityKey) entityKey = str(data.entityKey) || str(data.key);
+    var entity = entityKey && entityMap ? entityMap[entityKey] : null;
+    if (!entity) return null;
+    var type = str(entity.type).toLowerCase();
+    var d = entityData(entity);
+    if (!d) return null;
+    if (type === 'project' || type === 'project-list') {
+      var workOid = firstString(d, 'creationId', 'creationOid', 'projectOid', 'oid');
+      if (!workOid) return null;
+      return {
+        kind: 'w',
+        oid: workOid,
+        label: firstString(d, 'title', 'name', 'creationTitle'),
+        type: firstString(d, 'projectType')
+      };
+    }
+    if (type === 'user') {
+      var userOid = firstString(d, 'userId', 'studentOid', 'userOid', 'oid');
+      if (!userOid) return null;
+      return {
+        kind: 'u',
+        oid: userOid,
+        label: firstString(d, 'name', 'nickname', 'userName'),
+        type: firstString(d, 'userType')
+      };
+    }
+    return null;
+  }
+
+  var cardsData = {};
+
+  /* 卡片图标：优先用原生侧传进来的图片（就是 App 里现有的 vector drawable，栅格化后的 data URI），
+     与原生卡片同一套图标；payload 里没有时退回内置 SVG 兜底，保证排版不塌。 */
+  var ICON_IMG = {};
+  var ICONS = {
+    eye: '<svg viewBox="0 0 24 24"><path d="M10,12a2,2 0 1 0,4 0a2,2 0 0 0,-4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21,12c-2.4,4 -5.4,6 -9,6c-3.6,0 -6.6,-2 -9,-6c2.4,-4 5.4,-6 9,-6c3.6,0 6.6,2 9,6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    like: '<svg viewBox="0 0 24 24"><path d="M19.5,12.572l-7.5,7.428l-7.5,-7.428a5,5 0 1 1,7.5 -6.566a5,5 0 1 1,7.5 6.572" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    comment: '<svg viewBox="0 0 24 24"><path d="M18,4a3,3 0 0 1,3 3v8a3,3 0 0 1,-3 3h-5l-5,3v-3h-2a3,3 0 0 1,-3 -3v-8a3,3 0 0 1,3 -3h12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8,9h8M8,13h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    file: '<svg viewBox="0 0 24 24"><path d="M14,3v4a1,1 0 0 0,1 1h4M17,21h-10a2,2 0 0 1,-2 -2v-14a2,2 0 0 1,2 -2h7l5,5v11a2,2 0 0 1,-2 2zM10,13l-1,2l1,2M14,13l1,2l-1,2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    link: '<svg viewBox="0 0 24 24"><path d="M9,15l6,-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11,6l0.463,-0.536a5,5 0 0 1 7.071,7.072l-0.534,0.464" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13,18l-0.397,0.534a5.068,5.068 0 0 1 -7.127,0a4.972,4.972 0 0 1 0,-7.071l0.524,-0.463" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M7,4 v16 l13,-8 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><path d="M6,5 m0,1 a1,1 0 0 1 1,-1 h2 a1,1 0 0 1 1,1 v12 a1,1 0 0 1 -1,1 h-2 a1,1 0 0 1 -1,-1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14,5 m0,1 a1,1 0 0 1 1,-1 h2 a1,1 0 0 1 1,1 v12 a1,1 0 0 1 -1,1 h-2 a1,1 0 0 1 -1,-1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    more: '<svg viewBox="0 0 24 24"><path d="M12,10a2,2 0 1 0,0.001 4A2,2 0 0 0,12 10M5,10a2,2 0 1 0,0.001 4A2,2 0 0 0,5 10M19,10a2,2 0 1 0,0.001 4A2,2 0 0 0,19 10" fill="currentColor"/></svg>',
+    fullscreen: '<svg viewBox="0 0 24 24"><path d="M4,9V5.5A1.5,1.5 0 0 1 5.5,4H9M15,4h3.5A1.5,1.5 0 0 1 20,5.5V9M20,15v3.5a1.5,1.5 0 0 1 -1.5,1.5H15M9,20H5.5A1.5,1.5 0 0 1 4,18.5V15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  function icon(name) {
+    var uri = ICON_IMG[name];
+    if (uri) return '<img class="ic" src="' + attr(uri) + '" alt="">';
+    return ICONS[name] || '';
+  }
+
+  /* 视频卡片的控件图标保持内置 SVG（不吃原生侧栅格化的 drawable） */
+  function svgIcon(name) {
+    return ICONS[name] || '';
+  }
+
+  /* 数量格式化：与 App 的 SearchCardBinder.formatCount 一致（1.2k / 3.4w / 1.2m） */
+  function formatCount(value) {
+    var n = parseInt(value, 10) || 0;
+    function trim(v) { return String(v.toFixed(1)).replace('.0', ''); }
+    if (n >= 1000000) return trim(n / 1000000) + 'm';
+    if (n >= 10000) return trim(n / 10000) + 'w';
+    if (n >= 1000) return trim(n / 1000) + 'k';
+    return String(n);
+  }
+
+  function infoOf(ref) { return cardsData[ref.kind + ':' + ref.oid] || null; }
+
+  function statHtml(name, value) {
+    return '<span class="stat">' + icon(name) + '<span>' + esc(formatCount(value)) + '</span></span>';
+  }
+
+  /* 文字链卡片（item_article_link_card 同款）：图标 + 标签 + 竖线 + 名称 */
+  function linkCardHtml(kind, oid, label, title, iconName, href) {
+    var attrs = href
+      ? ' data-link-url="' + attr(href) + '"'
+      : ' data-card-kind="' + attr(kind) + '" data-card-oid="' + attr(oid) + '"';
+    return '<div class="link-card"' + attrs + '>' +
+      '<span class="lc-icon">' + icon(iconName) + '</span>' +
+      '<span class="lc-label">' + esc(label) + '</span>' +
+      '<span class="lc-sep"></span>' +
+      '<span class="lc-title">' + esc(title) + '</span>' +
+      '</div>';
+  }
+
+  /* 作品卡片：普通卡 70% 宽居中（item_work_card），舞台/教程示例用大卡（item_work_card_large） */
+  function workCardHtml(ref) {
+    var info = infoOf(ref) || {};
+    var type = str(ref.type).toUpperCase();
+    var title = str(info.title) || ref.label || '作品';
+
+    if (type === 'TEXT_LINK') return linkCardHtml('w', ref.oid, '作品', title, 'file');
+
+    var large = type === 'STAGE_CARD' || type === 'TUTORIAL_EXAMPLE';
+    var cover = str(info.cover);
+    var open = '<div class="w-card' + (large ? ' large' : '') +
+      '" data-card-kind="w" data-card-oid="' + attr(ref.oid) + '">';
+    var coverHtml = '<div class="w-cover">' +
+      (cover ? '<img src="' + attr(cover) + '" alt="">' : '') +
+      (large ? '' : '<div class="w-fade"></div><div class="w-title">' + esc(title) + '</div>') +
+      '</div>';
+
+    if (large) {
+      var author = str(info.author);
+      return open + coverHtml +
+        '<div class="w-info"><div class="t">' + esc(title) + '</div>' +
+        (author ? '<div class="a">' + esc(author) + '</div>' : '') +
+        '</div></div>';
+    }
+
+    var authorRow = '';
+    if (str(info.author) || str(info.avatar)) {
+      authorRow = '<div class="w-author">' +
+        (str(info.avatar) ? '<img src="' + attr(info.avatar) + '" alt="">' : '<span class="ph"></span>') +
+        '<span class="name">' + esc(str(info.author)) + '</span></div>';
+    }
+    return open + coverHtml +
+      '<div class="w-stats">' + statHtml('eye', info.views) + statHtml('like', info.likes) +
+      statHtml('comment', info.comments) + '</div>' +
+      authorRow + '</div>';
+  }
+
+  /* 用户卡片（item_user_card）：头像 + 昵称 + 关注 + 简介 + 数据 */
+  function userCardHtml(ref) {
+    var info = infoOf(ref) || {};
+    var name = str(info.title) || ref.label || '用户';
+    var avatar = str(info.avatar);
+    var bio = str(info.bio);
+    var followed = !!info.followed;
+    return '<div class="u-card" data-card-kind="u" data-card-oid="' + attr(ref.oid) + '">' +
+      (avatar ? '<img class="avatar" src="' + attr(avatar) + '" alt="">' : '<span class="avatar"></span>') +
+      '<div class="u-main">' +
+      '<div class="u-head"><div class="u-name">' + esc(name) + '</div>' +
+      '<button type="button" class="u-follow' + (followed ? ' followed' : '') + '">' +
+      (followed ? '已关注' : '关注') + '</button></div>' +
+      (bio ? '<div class="u-bio">' + esc(bio) + '</div>' : '') +
+      '<div class="u-stats">' +
+      '<span>作品 ' + esc(formatCount(info.creationCount)) + '</span>' +
+      '<span>粉丝 ' + esc(formatCount(info.followerCount)) + '</span>' +
+      '<span>获赞 ' + esc(formatCount(info.likeCount)) + '</span>' +
+      '</div></div></div>';
+  }
+
+  function cardHtml(ref) {
+    return ref.kind === 'u' ? userCardHtml(ref) : workCardHtml(ref);
+  }
+
+  /* ===================== 表格 ===================== */
+
+  function collectTables(blocks, entityMap) {
+    var groups = {};
+    var anchor = {};
+    var cellKeys = {};
+
+    blocks.forEach(function (block) {
+      if (!block || str(block.type).toLowerCase() !== 'table') return;
+      var data = block.data || {};
+      var tableKey = str(data.tableKey);
+      var position = str(data.tablePosition);
+      if (!tableKey || !position) return;
+      var rest = position.indexOf(tableKey + '-') === 0 ? position.substring(tableKey.length + 1) : position;
+      var parts = rest.split('-');
+      var row = parseInt(parts[0], 10);
+      var col = parseInt(parts[1], 10);
+      if (isNaN(row) || isNaN(col) || row < 0 || col < 0) return;
+      var align = str(data['text-align']) || str(data.textAlign);
+      (groups[tableKey] = groups[tableKey] || []).push({
+        row: row, col: col, block: block, align: ALIGNS[align.toLowerCase()] ? align.toLowerCase() : ''
+      });
+      if (!(tableKey in anchor)) anchor[tableKey] = str(block.key);
+      cellKeys[str(block.key)] = 1;
+    });
+
+    var htmlByKey = {};
+    Object.keys(groups).forEach(function (tableKey) {
+      var cells = groups[tableKey];
+      var rows = 0;
+      var cols = 0;
+      cells.forEach(function (cell) {
+        rows = Math.max(rows, cell.row + 1);
+        cols = Math.max(cols, cell.col + 1);
+      });
+      var grid = [];
+      var aligns = [];
+      var r, c;
+      for (r = 0; r < rows; r++) {
+        grid.push([]);
+        aligns.push([]);
+        for (c = 0; c < cols; c++) { grid[r].push(''); aligns[r].push(''); }
+      }
+      cells.forEach(function (cell) {
+        var inner = inlineHtml(cell.block.text, cell.block.inlineStyleRanges, cell.block.entityRanges, entityMap, false)
+          .replace(/<img[^>]*>/g, '');
+        grid[cell.row][cell.col] = inner;
+        aligns[cell.row][cell.col] = cell.align;
+      });
+      var html = '<div class="table-wrap"><table>';
+      for (r = 0; r < rows; r++) {
+        html += '<tr>';
+        for (c = 0; c < cols; c++) {
+          var style = aligns[r][c] ? ' style="text-align:' + aligns[r][c] + '"' : '';
+          html += '<td' + style + '>' + grid[r][c] + '</td>';
+        }
+        html += '</tr>';
+      }
+      html += '</table></div>';
+      if (anchor[tableKey]) htmlByKey[anchor[tableKey]] = html;
+    });
+    return { html: htmlByKey, cells: cellKeys };
+  }
+
+  /* ===================== 块渲染 ===================== */
+
+  function indentStyle(depth) {
+    return depth > 0 ? ' style="margin-left:' + Math.min(depth, 8) * 1.6 + 'em"' : '';
+  }
+
+  /* ===================== 视频卡片（原地播放） ===================== */
+
+  function videoCardHtml(url, title, poster) {
+    return '<div class="v-card" data-video-url="' + attr(url) + '" data-video-title="' + attr(title) + '">' +
+      '<div class="v-stage">' +
+      (poster ? '<img class="v-poster" src="' + attr(poster) + '" alt="">' : '') +
+      '<div class="v-play">' + svgIcon('play') + '</div>' +
+      '<div class="v-scrim"></div>' +
+      '</div>' +
+      '<div class="v-meta"><span class="v-badge">视频</span>' +
+      '<span class="v-title">' + esc(title || '视频') + '</span></div>' +
+      '</div>';
+  }
+
+  var activeVideo = null;
+  var barTimer = null;
+
+  function formatDuration(seconds) {
+    var total = Math.max(0, Math.floor(isNaN(seconds) ? 0 : seconds));
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function showBar(card) {
+    card.classList.remove('hide-bar');
+    if (barTimer) clearTimeout(barTimer);
+    barTimer = setTimeout(function () {
+      if (card.classList.contains('playing')) card.classList.add('hide-bar');
+    }, 2600);
+  }
+
+  function showVideoError(card, url) {
+    var stage = card.querySelector('.v-stage');
+    if (!stage || stage.querySelector('.v-error')) return;
+    card.classList.remove('playing');
+    var el = document.createElement('div');
+    el.className = 'v-error';
+    el.setAttribute('data-video-open-url', url);
+    el.textContent = '无法在正文内播放，点击用播放页打开';
+    stage.appendChild(el);
+  }
+
+  /** 点封面开始原地播放；已在播放则切换播放/暂停（点视频本身先唤出控件条） */
+  function startVideo(card) {
+    var stage = card.querySelector('.v-stage');
+    var url = card.getAttribute('data-video-url');
+    if (!stage || !url) return;
+
+    var video = stage.querySelector('video');
+    if (video) {
+      if (card.classList.contains('hide-bar')) { showBar(card); return; }
+      if (video.paused) {
+        var again = null;
+        try { again = video.play(); } catch (err) { showVideoError(card, url); }
+        if (again && again.catch) again.catch(function () { showVideoError(card, url); });
+      } else {
+        video.pause();
+      }
+      showBar(card);
+      return;
+    }
+
+    var title = card.getAttribute('data-video-title') || '';
+    if (activeVideo) { try { activeVideo.pause(); } catch (e) { /* ignore */ } }
+    var started = false;
+
+    var poster = stage.querySelector('.v-poster');
+    if (poster && poster.parentNode) poster.parentNode.removeChild(poster);
+    var play = stage.querySelector('.v-play');
+    if (play && play.parentNode) play.parentNode.removeChild(play);
+    var scrim = stage.querySelector('.v-scrim');
+    if (scrim && scrim.parentNode) scrim.parentNode.removeChild(scrim);
+
+    video = document.createElement('video');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('preload', 'auto');
+    video.src = url;
+    stage.appendChild(video);
+
+    var bar = document.createElement('div');
+    bar.className = 'v-bar';
+    bar.innerHTML =
+      '<button type="button" class="v-btn v-playpause">' + svgIcon('pause') + '</button>' +
+      '<div class="v-progress"><div class="v-track"><div class="v-fill"></div><div class="v-knob"></div></div></div>' +
+      '<span class="v-time">0:00</span>' +
+      '<button type="button" class="v-btn v-fullscreen" aria-label="全屏">' + svgIcon('fullscreen') + '</button>';
+    stage.appendChild(bar);
+
+    var fill = bar.querySelector('.v-fill');
+    var knob = bar.querySelector('.v-knob');
+    var track = bar.querySelector('.v-track');
+    var progress = bar.querySelector('.v-progress');
+    var time = bar.querySelector('.v-time');
+    var playPause = bar.querySelector('.v-playpause');
+    var fsBtn = bar.querySelector('.v-fullscreen');
+    var badge = card.querySelector('.v-badge');
+
+    function swallow(e) { e.stopPropagation(); e.preventDefault(); }
+
+    bar.addEventListener('click', swallow, false);
+    playPause.addEventListener('click', function (e) {
+      swallow(e);
+      if (video.paused) video.play(); else video.pause();
+      showBar(card);
+    }, false);
+    // 全屏按钮：交给原生全屏播放页
+    fsBtn.addEventListener('click', function (e) {
+      swallow(e);
+      if (bridge && bridge.openVideo) {
+        try { bridge.openVideo(url, title); } catch (err) { /* ignore */ }
+      }
+    }, false);
+
+    /* ---------- 进度条：点击定位 + 拖动 seek（触屏与鼠标都支持） ---------- */
+    var scrubbing = false;       // 手指/鼠标是否正按在进度条上
+    var scrubFraction = 0;       // 拖动中的目标位置（0~1）
+    var resumeAfterScrub = false;
+
+    function paintProgress(fraction) {
+      var pct = Math.max(0, Math.min(1, fraction)) * 100;
+      fill.style.width = pct + '%';
+      knob.style.left = pct + '%';
+    }
+
+    function paintTime(seconds) {
+      time.textContent = formatDuration(seconds) + ' / ' + formatDuration(video.duration || 0);
+    }
+
+    function pointX(e) {
+      if (e.touches && e.touches.length) return e.touches[0].clientX;
+      if (e.changedTouches && e.changedTouches.length) return e.changedTouches[0].clientX;
+      return e.clientX;
+    }
+
+    function fractionAt(clientX) {
+      var rect = track.getBoundingClientRect();
+      if (!rect.width) return 0;
+      return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    }
+
+    function onScrubStart(e) {
+      if (!(video.duration > 0)) return;
+      scrubbing = true;
+      scrubFraction = fractionAt(pointX(e));
+      progress.classList.add('dragging');
+      card.classList.remove('hide-bar');
+      if (barTimer) { clearTimeout(barTimer); barTimer = null; }
+      // 拖动时先暂停，松手后再按原状态恢复，避免边拖边缓冲
+      resumeAfterScrub = !video.paused;
+      if (resumeAfterScrub) { try { video.pause(); } catch (err) { /* ignore */ } }
+      paintProgress(scrubFraction);
+      paintTime(scrubFraction * (video.duration || 0));
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    function onScrubMove(e) {
+      if (!scrubbing) return;
+      scrubFraction = fractionAt(pointX(e));
+      paintProgress(scrubFraction);
+      paintTime(scrubFraction * (video.duration || 0));
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    function onScrubEnd(e) {
+      if (!scrubbing) return;
+      scrubbing = false;
+      progress.classList.remove('dragging');
+      var d = video.duration || 0;
+      if (d > 0) {
+        try { video.currentTime = scrubFraction * d; } catch (err) { /* ignore */ }
+      }
+      paintProgress(scrubFraction);
+      paintTime(scrubFraction * d);
+      if (resumeAfterScrub) {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () { /* ignore */ });
+      }
+      resumeAfterScrub = false;
+      showBar(card);
+      if (e) { e.stopPropagation(); }
+    }
+
+    progress.addEventListener('touchstart', onScrubStart, { passive: false });
+    progress.addEventListener('touchmove', onScrubMove, { passive: false });
+    progress.addEventListener('touchend', onScrubEnd, false);
+    progress.addEventListener('touchcancel', onScrubEnd, false);
+    progress.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      onScrubStart(e);
+      function onMouseMove(ev) { onScrubMove(ev); }
+      function onMouseUp(ev) {
+        document.removeEventListener('mousemove', onMouseMove, false);
+        document.removeEventListener('mouseup', onMouseUp, false);
+        onScrubEnd(ev);
+      }
+      document.addEventListener('mousemove', onMouseMove, false);
+      document.addEventListener('mouseup', onMouseUp, false);
+    }, false);
+
+    video.addEventListener('timeupdate', function () {
+      if (scrubbing) return;  // 拖动中以手指位置为准，不被播放进度覆盖
+      var d = video.duration || 0;
+      paintProgress(d > 0 ? video.currentTime / d : 0);
+      paintTime(video.currentTime);
+    });
+    video.addEventListener('loadedmetadata', function () {
+      if (badge && video.duration && !isNaN(video.duration)) {
+        badge.textContent = formatDuration(video.duration);
+      }
+      paintTime(video.currentTime || 0);
+    });
+    video.addEventListener('play', function () {
+      card.classList.add('playing');
+      card.classList.add('started');
+      playPause.innerHTML = svgIcon('pause');
+      activeVideo = video;
+      showBar(card);
+    });
+    video.addEventListener('pause', function () {
+      card.classList.remove('playing');
+      card.classList.remove('hide-bar');
+      playPause.innerHTML = svgIcon('play');
+    });
+    video.addEventListener('ended', function () {
+      card.classList.remove('playing');
+      card.classList.remove('hide-bar');
+      playPause.innerHTML = svgIcon('play');
+    });
+    video.addEventListener('error', function () { showVideoError(card, url); });
+    video.addEventListener('playing', function () { started = true; });
+
+    card.classList.add('playing');
+    card.classList.add('started');
+    activeVideo = video;
+    var promise = null;
+    try {
+      promise = video.play();
+    } catch (err) {
+      showVideoError(card, url);
+    }
+    if (promise && promise.catch) promise.catch(function () { showVideoError(card, url); });
+    // 起播兜底：媒体被拦或解码失败时画面会停在黑场、只有控件条上的播放图标，
+    // 3s 仍未出画就给出可点击的「用播放页打开」入口，不让卡片卡成一张死图。
+    setTimeout(function () {
+      if (started || stage.querySelector('.v-error')) return;
+      if (video.paused && video.currentTime === 0) showVideoError(card, url);
+    }, 3000);
+    reportHeight();
+  }
+
+  function atomicHtml(block, entityMap) {
+    var card = cardRefOf(block, entityMap);
+    if (card) return cardHtml(card);
+
+    var ranges = block.entityRanges || [];
+    var entityKey = ranges.length && ranges[0] ? str(ranges[0].key) : '';
+    if (!entityKey) {
+      var data = block.data || {};
+      entityKey = str(data.entityKey) || str(data.key);
+    }
+    var entity = entityKey && entityMap ? entityMap[entityKey] : null;
+    if (!entity) return '';
+    var type = str(entity.type).toLowerCase();
+    var d = entityData(entity);
+    var url = pickUrl(d);
+    if (!url || !isSafeUrl(url)) return '';
+
+    if (type.indexOf('image') >= 0) {
+      return '<img class="' + imageClass(d.imageType) + '" src="' + attr(url) + '" data-zoom="1" alt="">';
+    }
+    if (type === 'iframe' || type === 'embed') {
+      var host = url.replace(/^https?:\/\//i, '').split('/')[0];
+      var bili = host.indexOf('bilibili') >= 0 || host.indexOf('b23.tv') >= 0;
+      var label = titleOf(d) || host;
+      return linkCardHtml('', '', bili ? 'B 站视频' : '外部内容', label, 'link', url);
+    }
+    if (type.indexOf('video') >= 0) {
+      var poster = str(d.cover) || str(d.poster) || str(d.thumbnail) || str(d.image) || '';
+      return videoCardHtml(url, titleOf(d), poster);
+    }
+    if (type.indexOf('article') >= 0) {
+      return linkCardHtml('', '', '文章', titleOf(d) || url, 'file', url);
+    }
+    return linkCardHtml('', '', '链接', titleOf(d) || url, 'link', url);
+  }
+
+  function titleOf(data) {
+    return data ? str(data.title) : '';
+  }
+
+  function renderBlocks(blocks, entityMap) {
+    var tables = collectTables(blocks, entityMap);
+    var html = '';
+    var listTag = null;
+
+    function closeList() {
+      if (listTag) { html += '</' + listTag + '>'; listTag = null; }
+    }
+
+    blocks.forEach(function (block) {
+      if (!block) return;
+      var key = str(block.key);
+      if (key && tables.cells[key]) {
+        closeList();
+        if (tables.html[key]) html += tables.html[key];
+        return;
+      }
+
+      var type = str(block.type).toLowerCase();
+      var depth = Math.max(0, Math.min(block.depth | 0, 8));
+      var text = str(block.text);
+      var styles = block.inlineStyleRanges || [];
+      var entities = block.entityRanges || [];
+
+      if (type === 'atomic') {
+        closeList();
+        var atomic = atomicHtml(block, entityMap);
+        if (atomic) {
+          html += depth > 0 ? '<div' + indentStyle(depth) + '>' + atomic + '</div>' : atomic;
+        }
+        return;
+      }
+
+      var body = inlineHtml(text, styles, entities, entityMap, true);
+      var align = blockAlign(block, styles);
+      var alignAttr = align ? ' class="' + align + '"' : '';
+
+      if (type.indexOf('header-one') === 0) { closeList(); html += '<h1' + indentStyle(depth) + '>' + body + '</h1>'; }
+      else if (type.indexOf('header-two') === 0) { closeList(); html += '<h2' + indentStyle(depth) + '>' + body + '</h2>'; }
+      else if (type.indexOf('header-three') === 0) { closeList(); html += '<h3' + indentStyle(depth) + '>' + body + '</h3>'; }
+      else if (type.indexOf('header-four') === 0) { closeList(); html += '<h4' + indentStyle(depth) + '>' + body + '</h4>'; }
+      else if (type.indexOf('header-five') === 0) { closeList(); html += '<h5' + indentStyle(depth) + '>' + body + '</h5>'; }
+      else if (type.indexOf('header-six') === 0) { closeList(); html += '<h6' + indentStyle(depth) + '>' + body + '</h6>'; }
+      else if (type === 'blockquote' || type === 'pullquote') {
+        closeList();
+        html += body.trim()
+          ? '<blockquote' + indentStyle(depth) + '>' + body + '</blockquote>'
+          : '<div class="spacer"></div>';
+      }
+      else if (type === 'code-block' || type === 'code') { closeList(); html += '<pre' + indentStyle(depth) + '><code>' + body + '</code></pre>'; }
+      else if (type.indexOf('unordered-list') >= 0) {
+        if (listTag !== 'ul') { closeList(); html += '<ul>'; listTag = 'ul'; }
+        html += '<li' + indentStyle(depth) + '>' + body + '</li>';
+      } else if (type.indexOf('ordered-list') >= 0) {
+        if (listTag !== 'ol') { closeList(); html += '<ol>'; listTag = 'ol'; }
+        html += '<li' + indentStyle(depth) + '>' + body + '</li>';
+      } else {
+        closeList();
+        html += '<p' + alignAttr + indentStyle(depth) + '>' + body + '</p>';
+      }
+    });
+
+    closeList();
+    return html;
+  }
+
+  /* ===================== 高度回传 ===================== */
+
+  var lastHeight = -1;
+
+  function reportHeight() {
+    var height = Math.ceil(document.documentElement.getBoundingClientRect().height || 0);
+    if (!height) height = Math.ceil(document.body.scrollHeight || 0);
+    if (height === lastHeight) return;
+    lastHeight = height;
+    if (bridge && bridge.onContentHeight) {
+      try { bridge.onContentHeight(height); } catch (e) { /* ignore */ }
+    }
+  }
+
+  /* 亮暗主题：表面色/细线色是半透明覆盖层，需要按底色亮暗反向取值 */
+  function isDarkSurface(fgHex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(str(fgHex));
+    if (!m) return false;
+    var v = parseInt(m[1], 16);
+    var lum = (0.299 * ((v >> 16) & 255) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) / 255;
+    // 前景色很浅 => 底色是深色
+    return lum > 0.6;
+  }
+
+  function applyTheme(theme) {
+    if (!theme) return;
+    var root = document.documentElement.style;
+    if (theme.fg) root.setProperty('--fg', theme.fg);
+    if (theme.fg2) root.setProperty('--fg2', theme.fg2);
+    if (theme.accent) root.setProperty('--accent', theme.accent);
+    if (theme.codeBg) {
+      root.setProperty('--code-bg', theme.codeBg);
+      root.setProperty('--raised', theme.codeBg); // surface_raised：文字链卡片底
+    }
+    if (theme.surface) root.setProperty('--card-bg', theme.surface); // surface：卡片底
+    if (theme.line) root.setProperty('--line', theme.line);
+    if (theme.fontSize) {
+      var size = parseFloat(theme.fontSize);
+      root.setProperty('--base', theme.fontSize + 'px');
+      if (size > 0) root.setProperty('--scale', (size / 17).toFixed(3));
+    }
+    document.documentElement.setAttribute('data-theme', isDarkSurface(theme.fg) ? 'dark' : 'light');
+  }
+
+  /* ===================== 入口 ===================== */
+
+  function render() {
+    var payload = null;
+    try {
+      payload = JSON.parse(bridge && bridge.getPayload ? bridge.getPayload() : '{}');
+    } catch (e) {
+      payload = { content: '' };
+    }
+    applyTheme(payload.theme);
+    cardsData = payload.cards || {};
+    ICON_IMG = payload.icons || {};
+
+    // 重渲染会替换整段 DOM：先把正在播的视频停掉，避免音频在后台继续
+    if (activeVideo) {
+      try { activeVideo.pause(); } catch (e) { /* ignore */ }
+      activeVideo = null;
+    }
+    if (barTimer) { clearTimeout(barTimer); barTimer = null; }
+
+    var root = document.getElementById('root');
+    var raw = payload.content || '';
+    if (!raw) {
+      root.innerHTML = '<p class="empty"></p>';
+      reportHeight();
+      return;
+    }
+
+    var doc = null;
+    var html = '';
+    try {
+      doc = JSON.parse(raw);
+    } catch (e) {
+      doc = null;
+    }
+
+    if (doc && doc.blocks && doc.blocks.length) {
+      html = renderBlocks(doc.blocks, doc.entityMap || {});
+    } else {
+      // 不是 Draft.js 结构：按纯文本逐行输出
+      html = raw.split('\n').map(function (line) {
+        return '<p>' + esc(line) + '</p>';
+      }).join('');
+    }
+
+    root.innerHTML = html;
+    reportHeight();
+  }
+
+  /* 全局点击：卡片 / 视频播放 / 链接全部交给原生或站内播放器，WebView 内不发生导航 */
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+
+    // 视频播放失败时的兜底：点一下用原生播放页打开
+    var broken = target.closest('[data-video-open-url]');
+    if (broken) {
+      event.preventDefault();
+      if (bridge && bridge.openVideo) {
+        try { bridge.openVideo(broken.getAttribute('data-video-open-url'), ''); } catch (e) {}
+      }
+      return;
+    }
+
+    var card = target.closest('[data-card-kind]');
+    if (card) {
+      event.preventDefault();
+      if (bridge && bridge.openCard) {
+        try { bridge.openCard(card.getAttribute('data-card-kind'), card.getAttribute('data-card-oid')); } catch (e) {}
+      }
+      return;
+    }
+
+    // 视频卡片：原地播放（控件条上的按钮各自 stopPropagation，不会走到这里）
+    var videoCard = target.closest('[data-video-url]');
+    if (videoCard) {
+      event.preventDefault();
+      startVideo(videoCard);
+      return;
+    }
+
+    var linkCard = target.closest('[data-link-url]');
+    if (linkCard) {
+      event.preventDefault();
+      if (bridge && bridge.openLink) {
+        try { bridge.openLink(linkCard.getAttribute('data-link-url')); } catch (e) {}
+      }
+      return;
+    }
+
+    var link = target.closest('a[href]');
+    if (link) {
+      event.preventDefault();
+      if (bridge && bridge.openLink) {
+        try { bridge.openLink(link.getAttribute('href')); } catch (e) {}
+      }
+      return;
+    }
+    var image = target.closest('img[data-zoom]');
+    if (image) {
+      event.preventDefault();
+      if (bridge && bridge.openImage) {
+        try { bridge.openImage(image.getAttribute('src')); } catch (e) {}
+      }
+    }
+  }, false);
+
+  /* 图片加载完成 / 内容尺寸变化都要重新回传高度，保证 WebView 高度与内容一致 */
+  document.addEventListener('load', function (event) {
+    if (event.target && event.target.tagName === 'IMG') reportHeight();
+  }, true);
+  window.addEventListener('resize', reportHeight);
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { reportHeight(); }).observe(document.body);
+  }
+  document.addEventListener('DOMContentLoaded', render);
+  if (document.readyState !== 'loading') render();
+  window.__ccwRender = render;
+})();
+</script>
+</body>
+</html>

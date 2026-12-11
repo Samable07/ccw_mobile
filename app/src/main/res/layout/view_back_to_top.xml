@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    外层 BackToTopContainer 承载 include 传入的布局参数（gravity / constraint 等）。
+    margin 不能直接放在根上：include 标签一旦声明 layout_width/height，
+    根视图的 layout_* 属性会被整体替换，margin 会丢失导致按钮贴边。
+
+    中层 BlurBottomNavContainer 铺满本壳，在其下层铺"背后内容"的高斯模糊，
+    模糊区域自动裁剪到按钮的实际边界（按钮被 BackToTopController 动态改边距时
+    模糊同步移动）；按钮背景用半透明版 bg_back_to_top_blur 透出模糊层。
+-->
+<com.samable.ccw_mobile.utils.BackToTopContainer xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/back_to_top_container"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:visibility="invisible">
+
+    <com.samable.ccw_mobile.widget.BlurBottomNavContainer
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <ImageButton
+            android:id="@+id/back_to_top"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginBottom="20dp"
+            android:background="@drawable/bg_back_to_top_blur"
+            android:contentDescription="@string/back_to_top"
+            android:elevation="8dp"
+            android:padding="12dp"
+            android:src="@drawable/ic_back_to_top"
+            android:visibility="gone" />
+    </com.samable.ccw_mobile.widget.BlurBottomNavContainer>
+</com.samable.ccw_mobile.utils.BackToTopContainer>

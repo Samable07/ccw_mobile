@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 段落样式按钮（光标在正文时显示）：与 ic_h_1~6 同一视觉基准——
+     高 15/24 视口、宽度上限 20、描边 1.8 与 Fluent Regular 线重接近 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.78"
+        android:scaleY="0.78"
+        android:pivotX="12"
+        android:pivotY="12">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M6,5V19M18,5V19M6,12H18"
+            android:strokeColor="@color/icon_secondary"
+            android:strokeLineCap="round"
+            android:strokeWidth="2.2" />
+    </group>
+</vector>

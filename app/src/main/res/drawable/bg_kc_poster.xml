@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KukeChat 海报卡底：近黑实心 + 20dp 大圆角（彩块溢出色被裁掉） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/feed_poster" />
+    <corners android:radius="20dp" />
+</shape>

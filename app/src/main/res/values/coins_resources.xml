@@ -1,0 +1,18 @@
+<resources>
+    <string name="coins_title">Coins</string>
+    <string name="my_coins">My Coins</string>
+    <string name="coins_balance">%1$.2f</string>
+    <string name="coins_checked">Checked</string>
+    <string name="coins_checked_with_bucks">Checked +%d</string>
+    <string name="coins_not_checked">Not yet</string>
+    <string name="coins_unknown" translatable="false">—</string>
+    <string name="coins_load_failed">Unable to load coins</string>
+    <string name="coins_checkin_success">Check-in successful</string>
+    <string name="coins_checkin_failed">Check-in failed</string>
+    <color name="coin_checked">#2E7D32</color>
+
+    <string name="checkin_prompt_title">Daily check-in</string>
+    <string name="checkin_prompt_message">Welcome back! Would you like to check in and claim today\'s coins?</string>
+    <string name="checkin_prompt_confirm">Check in</string>
+    <string name="checkin_prompt_cancel">Not now</string>
+</resources>

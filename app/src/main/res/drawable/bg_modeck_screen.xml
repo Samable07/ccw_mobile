@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <!-- 屏幕模块：纯黑厚边框（WebView 由代码内缩 10dp 盖在内屏上），扁平无描边 -->
+    <solid android:color="#0E1013" />
+    <corners android:radius="14dp" />
+</shape>

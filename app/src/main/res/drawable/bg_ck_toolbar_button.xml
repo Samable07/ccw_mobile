@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 编辑页工具栏内的次级按钮底：半透明白胶囊 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/ck_glass_button" />
+    <corners android:radius="999dp" />
+</shape>

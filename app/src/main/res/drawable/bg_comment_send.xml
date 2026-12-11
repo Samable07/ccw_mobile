@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「发送」按钮：强调色实心圆角矩形（filled pill），文字为白色。
+  仅在输入框有内容时显示，由 ReplyInputBarHelper.attachSendVisibility 控制显隐。
+  不设涟漪，按下不变色。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="8dp" />
+    <solid android:color="?attr/accentColor" />
+</shape>

@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/play_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#252B32">
+
+    <ProgressBar
+        android:id="@+id/progress_bar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_gravity="top"
+        android:indeterminate="false"
+        android:elevation="16dp"
+        android:max="100"
+        android:progress="0"
+        android:progressTint="?attr/accentColor"
+        android:visibility="gone"
+        tools:visibility="gone" />
+
+    <!-- 旋转容器：竖版掌机时整体旋转 90°、尺寸与屏幕对调（设备保持横屏，玩家转机竖持）；
+         横版时为全屏直通容器，内部坐标系与旧结构完全一致 -->
+    <FrameLayout
+        android:id="@+id/modeck_rotate_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/modeck_controls"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_modeck_body"
+        android:clipToPadding="false"
+        android:padding="12dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <!-- 屏幕模块：纯黑厚边框（WebView 由代码内缩 10dp）；尺寸由代码控制，非可点击、触摸穿透 -->
+        <View
+            android:id="@+id/modeck_screen_frame"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_modeck_screen" />
+
+        <!-- 肩键行：左上 L2/L1、右上 R1/R2，浅灰药丸浮在机身上沿（竖版时改到屏幕框下方） -->
+        <LinearLayout
+            android:id="@+id/modeck_shoulders_left"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="start|top"
+            android:layout_marginTop="-10dp"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/btn_modeck_l2" android:layout_width="52dp" android:layout_height="22dp" android:background="@drawable/bg_modeck_button_small" android:gravity="center" android:text="L2" android:textColor="#55524B" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/btn_modeck_l1" android:layout_width="52dp" android:layout_height="22dp" android:layout_marginStart="6dp" android:background="@drawable/bg_modeck_button_small" android:gravity="center" android:text="L1" android:textColor="#55524B" android:textSize="11sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/modeck_shoulders_right"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|top"
+            android:layout_marginTop="-10dp"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/btn_modeck_r1" android:layout_width="52dp" android:layout_height="22dp" android:background="@drawable/bg_modeck_button_small" android:gravity="center" android:text="R1" android:textColor="#55524B" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/btn_modeck_r2" android:layout_width="52dp" android:layout_height="22dp" android:layout_marginStart="6dp" android:background="@drawable/bg_modeck_button_small" android:gravity="center" android:text="R2" android:textColor="#55524B" android:textSize="11sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 左侧：十字键在上、摇杆在下（拇指上下分区，互不遮挡） -->
+        <FrameLayout
+            android:id="@+id/modeck_dpad"
+            android:layout_width="132dp"
+            android:layout_height="137.5dp"
+            android:layout_gravity="start|center_vertical"
+            android:translationY="-62dp"
+            android:background="@drawable/bg_modeck_dpad_cross">
+            <!-- 键帽静置透明；上/下键加 2.75dp 边距对齐十字臂端（背景含底部落影，整体比例 137.5:132） -->
+            <ImageView android:id="@+id/btn_modeck_up" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="top|center" android:layout_marginTop="2.75dp" android:background="@drawable/bg_modeck_dpad_key" android:padding="14dp" android:src="@drawable/ic_modeck_dpad_up" android:contentDescription="上" />
+            <ImageView android:id="@+id/btn_modeck_left" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="center|start" android:background="@drawable/bg_modeck_dpad_key" android:padding="14dp" android:src="@drawable/ic_modeck_dpad_left" android:contentDescription="左" />
+            <ImageView android:id="@+id/btn_modeck_right" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="center|end" android:background="@drawable/bg_modeck_dpad_key" android:padding="14dp" android:src="@drawable/ic_modeck_dpad_right" android:contentDescription="右" />
+            <ImageView android:id="@+id/btn_modeck_down" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="bottom|center" android:layout_marginBottom="2.75dp" android:background="@drawable/bg_modeck_dpad_key" android:padding="14dp" android:src="@drawable/ic_modeck_dpad_down" android:contentDescription="下" />
+        </FrameLayout>
+
+        <com.samable.ccw_mobile.modeck.ui.ModeckStickView
+            android:id="@+id/stick_left"
+            android:layout_width="124dp"
+            android:layout_height="124dp"
+            android:layout_gravity="start|bottom"
+            android:layout_marginStart="12dp"
+            android:layout_marginBottom="22dp">
+
+            <!-- L3 铭牌：参考图同款，摇杆右下角的小药丸 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="2dp"
+                android:background="@drawable/bg_modeck_chip"
+                android:paddingStart="7dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="7dp"
+                android:paddingBottom="2dp"
+                android:text="L3"
+                android:textColor="#55524B"
+                android:textSize="9sp" />
+        </com.samable.ccw_mobile.modeck.ui.ModeckStickView>
+
+        <!-- 右侧：ABXY 在上、摇杆在下，与左侧镜像 -->
+        <FrameLayout
+            android:id="@+id/modeck_abxy"
+            android:layout_width="132dp"
+            android:layout_height="132dp"
+            android:layout_gravity="end|center_vertical"
+            android:translationY="-62dp"
+            android:clipChildren="false">
+            <TextView android:id="@+id/btn_modeck_y" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="top|center" android:background="@drawable/bg_modeck_button_round" android:gravity="center" android:text="Y" android:textColor="@color/text_on_media" android:textSize="15sp" android:textStyle="bold" android:elevation="5dp" />
+            <TextView android:id="@+id/btn_modeck_x" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="center|start" android:background="@drawable/bg_modeck_button_round" android:gravity="center" android:text="X" android:textColor="@color/text_on_media" android:textSize="15sp" android:textStyle="bold" android:elevation="5dp" />
+            <TextView android:id="@+id/btn_modeck_b" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="center|end" android:background="@drawable/bg_modeck_button_round" android:gravity="center" android:text="B" android:textColor="@color/text_on_media" android:textSize="15sp" android:textStyle="bold" android:elevation="5dp" />
+            <TextView android:id="@+id/btn_modeck_a" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="bottom|center" android:background="@drawable/bg_modeck_button_round" android:gravity="center" android:text="A" android:textColor="@color/text_on_media" android:textSize="15sp" android:textStyle="bold" android:elevation="5dp" />
+        </FrameLayout>
+
+        <com.samable.ccw_mobile.modeck.ui.ModeckStickView
+            android:id="@+id/stick_right"
+            android:layout_width="124dp"
+            android:layout_height="124dp"
+            android:layout_gravity="end|bottom"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="22dp">
+
+            <!-- R3 铭牌 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="2dp"
+                android:background="@drawable/bg_modeck_chip"
+                android:paddingStart="7dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="7dp"
+                android:paddingBottom="2dp"
+                android:text="R3"
+                android:textColor="#55524B"
+                android:textSize="9sp" />
+        </com.samable.ccw_mobile.modeck.ui.ModeckStickView>
+
+        <!-- 功能键行：START/SELECT（横版贴底居中；竖版时移到摇杆行下方） -->
+        <LinearLayout
+            android:id="@+id/modeck_menu_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center|bottom"
+            android:layout_marginBottom="4dp"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/btn_modeck_select" android:layout_width="52dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:background="@drawable/bg_modeck_button_small" android:gravity="center" android:text="SELECT" android:textColor="#55524B" android:textSize="9sp" />
+            <TextView android:id="@+id/btn_modeck_start" android:layout_width="52dp" android:layout_height="22dp" android:background="@drawable/bg_modeck_button_small" android:gravity="center" android:text="START" android:textColor="#55524B" android:textSize="9sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- 试玩 WebView 常驻：普通模式全屏；模拟器模式下由代码定位进屏幕框区域，
+         层级在掌机外壳之上（游戏画面可见），返回/切换按钮在其上。
+         HTML5 全屏的 custom view 由代码挂到本容器、紧跟 WebView（placeFullscreenView），
+         始终位于投屏遮罩 / 顶部按钮组 / 悬浮球之下，不挂到最外层 play_root -->
+    <WebView
+        android:id="@+id/web_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#101820" />
+
+    <!-- 投屏遮罩：投屏时盖住手机上的游戏画面（WebView 仍在下方渲染并持续被采集输出到电视），
+         尺寸随 WebView 在代码中同步更新 -->
+    <View
+        android:id="@+id/cast_cover"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#101820"
+        android:visibility="gone" />
+
+    <!-- 自定义按键覆盖层：作品配置了自定义按键方案时显示，铺在 WebView 之上、顶部按钮组之下；
+         空白处不消费触摸，穿透到作品。层级低于 top_buttons(24dp) / 悬浮球(32dp) -->
+    <com.samable.ccw_mobile.modeck.ui.CustomKeyOverlay
+        android:id="@+id/custom_key_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="8dp"
+        android:visibility="gone" />
+
+    <!-- 顶部按钮组：关闭、暂停/继续、重新开始及模式操作，整组水平居中，与顶边留 12dp 空隙 -->
+    <LinearLayout
+        android:id="@+id/top_buttons"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal|top"
+        android:layout_marginTop="12dp"
+        android:elevation="24dp"
+        android:translationZ="24dp"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/btn_back"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_circle_overlay"
+            android:contentDescription="返回"
+            android:padding="9dp"
+            android:src="@drawable/ic_close"
+            android:tint="@color/text_on_media" />
+
+        <ImageView
+            android:id="@+id/btn_pause_resume"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_circle_overlay"
+            android:contentDescription="暂停"
+            android:padding="8dp"
+            android:src="@drawable/ic_pause"
+            android:tint="@color/text_on_media" />
+
+        <ImageView
+            android:id="@+id/btn_restart"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_circle_overlay"
+            android:contentDescription="重新开始"
+            android:padding="8dp"
+            android:src="@drawable/ic_restart"
+            android:tint="@color/text_on_media" />
+
+        <ImageView
+            android:id="@+id/btn_modeck_toggle"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_circle_overlay"
+            android:contentDescription="切换操控模式"
+            android:padding="8dp"
+            android:src="@drawable/ic_modeck"
+            android:tint="@color/text_on_media"
+            android:visibility="gone" />
+
+        <!-- 旋转掌机：模拟器开启时显示，横版/竖版布局互切 -->
+        <ImageView
+            android:id="@+id/btn_modeck_rotate"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_circle_overlay"
+            android:contentDescription="切换竖/横版掌机"
+            android:padding="8dp"
+            android:src="@drawable/ic_modeck_rotate"
+            android:tint="@color/text_on_media"
+            android:visibility="gone" />
+
+        <!-- 投屏：设置开启投屏且模拟器开启时显示，点击开始/停止投屏（功能待接入） -->
+        <ImageView
+            android:id="@+id/btn_modeck_cast"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_circle_overlay"
+            android:contentDescription="投屏到电视"
+            android:padding="8dp"
+            android:src="@drawable/ic_modeck_cast"
+            android:tint="@color/text_on_media"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/btn_play_floating_ball"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="20dp"
+        android:background="@drawable/bg_circle_overlay"
+        android:contentDescription="@string/settings_play_floating_ball"
+        android:elevation="32dp"
+        android:padding="10dp"
+        android:src="@drawable/ic_play_float_outline"
+        android:tint="@color/text_on_media"
+        android:visibility="gone" />
+    </FrameLayout>
+</FrameLayout>

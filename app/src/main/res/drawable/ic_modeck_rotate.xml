@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 旋转（tabler rotate）：试玩页顶部按钮组有白色 tint 覆盖描边色；
+         设置页直接用底色，与其它行图标统一为 icon_primary（跟随日夜模式） -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/icon_primary"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M19.95,11a8,8 0 1,0 -0.5,4m0.5,5v-5h-5" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/icon_primary"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M11,12a1,1 0 1,0 2,0a1,1 0 1,0 -2,0" />
+</vector>

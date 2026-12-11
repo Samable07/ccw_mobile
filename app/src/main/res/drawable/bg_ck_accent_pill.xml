@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 主操作胶囊：强调色实心，文字取 text_on_accent（日/夜间自动反相） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/accentColor" />
+    <corners android:radius="999dp" />
+</shape>

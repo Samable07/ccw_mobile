@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    夜间模式（深色）配色：与 values/colors.xml 中的语义色一一对应�?
+    新增/修改颜色时请�?values/colors.xml 成对同步，命名说明见该文件�?
+-->
+<resources>
+    <!-- 页面与容�?-->
+    <color name="background">#0F1419</color>
+    <color name="window_background">#121212</color>
+    <color name="status_bar">#121212</color>
+    <color name="nav_bar">#1E1E1E</color>
+    <color name="surface">#1A2028</color>
+    <!-- 固定顶部操作栏：深色模式使用更深的黑灰色 -->
+    <color name="top_action_bar">#171B20</color>
+    <color name="top_action_icon">#FFFFFF</color>
+    <color name="surface_raised">#2A3341</color>
+    <color name="surface_nav">#CC1A2028</color>
+    <color name="surface_nav_pressed">#CC2A3341</color>
+    <color name="surface_fade">#001A2028</color>
+    <color name="nav_blur_fallback">#CC1A1F26</color>
+
+    <!-- 强调色实心按钮上的文�?图标：夜间强调色提亮（如荧光绿），改用深色字保证对比�?-->
+    <color name="text_on_accent">#0F1419</color>
+
+    <!-- 文本与图�?-->
+    <color name="text_primary">#F0F4FA</color>
+    <color name="text_secondary">#9AA9BB</color>
+    <color name="text_on_media">#FFFFFF</color>
+    <color name="text_on_media_secondary">#B3FFFFFF</color>
+    <color name="scrim_fallback">#FF140508</color>
+    <color name="scrim_button_bg">#26FFFFFF</color>
+    <color name="media_scrim_start">#B3000000</color>
+    <color name="media_scrim_end">#00000000</color>
+    <color name="media_seek_track">#4DFFFFFF</color>
+    <color name="media_control_panel">#D91A2028</color>
+    <color name="media_control_stroke">#33FFFFFF</color>
+    <color name="chip_buyi_bg">#332413</color>
+    <color name="chip_buyi_outline">#8A6D3B</color>
+    <color name="icon_primary">#FFFFFF</color>
+    <color name="icon_secondary">#9E9E9E</color>
+    <color name="search_hint">#888888</color>
+    <color name="nav_item_default">#6B7A8D</color>
+    <color name="nav_item_unselected">#B3B3B3</color>
+    <color name="nav_item_selected">#5CFF6D</color>
+    <color name="main_green">#5CFF6D</color>
+
+    <!-- 分割与叠�?-->
+    <color name="dialog_scrim">#73000000</color>
+
+    <!-- 统一弹窗模板按钮配色：夜间反相，主按钮亮底深字，次按钮取次级表面�?-->
+    <color name="dialog_btn_primary">#F0F4FA</color>
+    <color name="dialog_btn_primary_text">#1A2028</color>
+    <color name="dialog_btn_secondary">#2A3341</color>
+    <color name="divider">#333333</color>
+    <color name="divider_color">#1FFFFFFF</color>
+    <color name="overlay_subtle">#0AFFFFFF</color>
+    <color name="overlay_stroke">#14FFFFFF</color>
+    <color name="ripple">#33FFFFFF</color>
+    <!-- 强调色实心按钮上的按压水波纹：半透明白，与白天模式一�?-->
+    <color name="ripple_on_accent">#33FFFFFF</color>
+    <!-- 评论输入栏灰底：比页面更深一档，白天的白色输入框在夜里换�?surface（浅于灰底） -->
+    <color name="reply_bar_bg">#14191F</color>
+    <color name="list_item_pressed">#3A3A5A</color>
+    <color name="switch_track_off">#E60F1419</color>
+    <!-- 消息�?Tab 分段控件：深色下底槽略亮于页面、滑块再亮一�?-->
+    <color name="tab_track_bg">#171E26</color>
+    <color name="tab_selected_bg">#313D4C</color>
+
+    <!-- 富文�?-->
+    <color name="md_quote_bar">#3A4553</color>
+    <color name="md_code_bg">#1F2530</color>
+
+    <!-- 强调色（夜间版：提亮�?-->
+    <color name="accent_teal">#5CFF6D</color>
+    <color name="accent_blue">#4FC3F7</color>
+    <color name="accent_purple">#B388FF</color>
+    <color name="accent_orange">#FFB74D</color>
+    <!-- 危险操作（删除卡片等�?-->
+    <color name="accent_danger">#FF6B6B</color>
+
+    <!-- 股票式涨跌配色（夜间提亮）：红涨绿跌 -->
+    <color name="stock_up">#FF5A5F</color>
+    <color name="stock_down">#3DD68C</color>
+
+    <!-- 游玩时长页柱状图调色板补充（夜间版：提亮�?-->
+    <color name="chart_pink">#F472B6</color>
+    <color name="chart_cyan">#22D3EE</color>
+    <!-- 柱状图长按气泡底色：夜间略提亮，与深色卡片区分开，保证白字可�?-->
+    <color name="chart_tooltip_bg">#F02B3644</color>
+
+    <!-- 首页黄历/人品 -->
+    <color name="almanac_buyi_text">#FFB74D</color>
+    <color name="fortune_untested_text">#6B7A8D</color>
+
+    <!-- ===== 动态页（与 values/colors.xml 成对） ===== -->
+    <color name="feed_bg">#000000</color>
+    <color name="feed_line">#2F3336</color>
+    <color name="feed_text_muted">#71767B</color>
+    <color name="feed_media">#16181C</color>
+    <color name="feed_card">#0F1114</color>
+    <color name="feed_topic">#4ADE80</color>
+    <color name="feed_accent">#1D9BF0</color>
+    <color name="feed_like">#F91880</color>
+    <!-- 夜间主按钮反色：白底深字 -->
+    <color name="feed_pill">#EFF3F4</color>
+    <color name="text_on_feed_pill">#0F1419</color>
+    <color name="feed_poster">#0B0B10</color>
+    <color name="feed_poster_muted">#B3FFFFFF</color>
+</resources>

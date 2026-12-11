@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 关注用户引用卡：与作品卡相同的描边圆角与字号层级。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_feed_quote"
+    android:foreground="@drawable/bg_feed_card_ripple"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="12dp">
+
+    <ImageView
+        android:id="@+id/iv_person_avatar"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/bg_circle_card"
+        android:contentDescription="头像"
+        android:scaleType="centerCrop"
+        tools:ignore="ContentDescription" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_person_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            tools:text="李雷" />
+
+        <TextView
+            android:id="@+id/tv_person_bio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/feed_text_muted"
+            android:textSize="13sp"
+            tools:text="12 作品 · 340 粉丝" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/btn_person_follow"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_marginStart="12dp"
+        android:background="@drawable/bg_btn_follow"
+        android:gravity="center"
+        android:minWidth="76dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="关注"
+        android:textColor="@color/text_on_accent"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        tools:ignore="RtlSymmetry" />
+</LinearLayout>

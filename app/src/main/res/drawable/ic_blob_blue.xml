@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 彩块吉祥物（蓝）：左下角的楔形大块 + 两只竖胶囊眼睛（evenOdd 镂空） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <path
+        android:fillColor="@color/blob_blue"
+        android:fillType="evenOdd"
+        android:pathData="M9,94 L9,42 C9,22 24,8 46,8 C64,8 78,18 82,32 C87,50 80,68 68,79 C58,88 44,94 30,94 Z M33,54 a4.5,4.5 0 0 1 9,0 v10 a4.5,4.5 0 0 1 -9,0 Z M56,50 a4.5,4.5 0 0 1 9,0 v10 a4.5,4.5 0 0 1 -9,0 Z" />
+</vector>

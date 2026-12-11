@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 栏目拖动排序时的临时背景：无圆角、无描边；
+     显示时由 HomeFragment 叠加约 85% 透明度，形成轻巧的半透明浮起层（松手后移除） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/surface" />
+</shape>

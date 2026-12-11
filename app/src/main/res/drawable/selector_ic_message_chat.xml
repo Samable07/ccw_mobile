@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 选中状态：使用填充图标 -->
+    <item android:drawable="@drawable/ic_message_chat_filled" android:state_selected="true" />
+    <!-- 未选中状态：使用轮廓图标 -->
+    <item android:drawable="@drawable/ic_message_chat_outline" />
+</selector>

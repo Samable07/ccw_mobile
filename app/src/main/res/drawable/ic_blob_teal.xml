@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 彩块吉祥物（青）：四瓣花轮廓 + 两只竖胶囊眼睛（evenOdd 镂空） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <path
+        android:fillColor="@color/blob_teal"
+        android:fillType="evenOdd"
+        android:pathData="M50,4 C64,4 72,12 74,24 C88,26 94,38 90,52 C86,66 74,74 62,72 C54,84 38,86 28,78 C14,74 8,60 12,48 C6,34 14,18 28,14 C34,7 42,4 50,4 Z M34,39 a4.5,4.5 0 0 1 9,0 v9 a4.5,4.5 0 0 1 -9,0 Z M57,36 a4.5,4.5 0 0 1 9,0 v9 a4.5,4.5 0 0 1 -9,0 Z" />
+</vector>

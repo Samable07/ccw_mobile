@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 重做：向右的弧形箭头，是 ic_undo 的镜像 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:pivotX="12"
+        android:pivotY="12">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M17,8.5H10.5C7.463,8.5 5,10.963 5,14C5,17.037 7.463,19.5 10.5,19.5H14.5"
+            android:strokeColor="@color/icon_secondary"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.8" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M13.5,5L17,8.5L13.5,12"
+            android:strokeColor="@color/icon_secondary"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.8" />
+    </group>
+</vector>

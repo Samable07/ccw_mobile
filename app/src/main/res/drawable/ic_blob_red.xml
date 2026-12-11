@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 彩块吉祥物（红）：倾斜的胶囊 + 两只竖胶囊眼睛（evenOdd 镂空） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <group
+        android:pivotX="50"
+        android:pivotY="50"
+        android:rotation="-24">
+
+        <path
+            android:fillColor="@color/blob_red"
+            android:fillType="evenOdd"
+            android:pathData="M26,34 h48 a16,16 0 0 1 0,32 h-48 a16,16 0 0 1 0,-32 Z M36,42 a4,4 0 0 1 8,0 v9 a4,4 0 0 1 -8,0 Z M56,42 a4,4 0 0 1 8,0 v9 a4,4 0 0 1 -8,0 Z" />
+    </group>
+</vector>

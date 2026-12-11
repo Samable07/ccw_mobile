@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 3/4 圆环 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 72 54 A 18 18 0 0 1 54 72 A 18 18 0 0 1 36 54 A 18 18 0 0 1 54 36"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- 右上角斜45°线段 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 63.5 38.0 L 69.5 44.0"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

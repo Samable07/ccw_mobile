@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="64dp"
+    android:layout_height="76dp"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingHorizontal="4dp">
+
+    <!-- 与头像项相同的 56dp 容器，保证按钮和头像垂直对齐 -->
+    <FrameLayout
+        android:layout_width="56dp"
+        android:layout_height="56dp">
+
+        <ImageButton
+            android:id="@+id/btn_action"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_circle_button"
+            android:contentDescription="账号操作"
+            android:padding="14dp"
+            android:src="@drawable/ic_add" />
+    </FrameLayout>
+
+    <!-- 占位行：与头像项的昵称行同高，保持按钮与头像同一高度 -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text=""
+        android:textSize="10sp" />
+
+</LinearLayout>

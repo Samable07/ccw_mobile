@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- MoDeck：作品请求震动时手机震动 -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- MoDeck 投屏：SSDP 搜索局域网 DLNA 设备需要收发组播 -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- 应用内更新：请求安装本应用下载的 APK -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:allowBackup="true"
+        android:usesCleartextTraffic="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Ccw_mobile">
+
+        <activity android:name=".ui.potential.PotentialActivity" />
+        <!-- 本周热门 -->
+        <activity android:name=".ui.online.WeeklyHotActivity" android:exported="false" />
+        <!-- 墙裂推荐 -->
+        <activity android:name=".ui.featured.FeaturedActivity" android:exported="false" />
+        <activity android:name=".ui.coins.CoinsActivity" android:exported="false" />
+        <activity android:name=".ui.online.OnlineActivity" />
+
+        <!-- KukeChat 登录（独立账号体系，与 CCW 登录无关） -->
+        <activity
+            android:name=".ui.feed.KukeChatLoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity android:name=".ui.article.ImagePreviewActivity" android:exported="false"
+            android:theme="@style/Theme.Ccw_mobile.Translucent" />
+
+        <!-- 文章详情页 -->
+        <activity
+            android:name=".ui.article.ArticleDetailActivity"
+            android:exported="false" />
+
+        <!-- 文章编写页 -->
+        <activity
+            android:name=".ui.article.ArticleEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 我的文章列表页 -->
+        <activity
+            android:name=".ui.article.ArticleListActivity"
+            android:exported="false" />
+
+        <!-- 文章正文视频播放页（mp4 原生播放 / B 站等外链 WebView 播放） -->
+        <activity
+            android:name=".ui.article.VideoPlayerActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <!-- 消息页 -->
+        <activity
+            android:name=".ui.message.MessageActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 作品详情页 -->
+        <activity
+            android:name=".ui.creation.CreationDetailActivity"
+            android:exported="false" />
+
+        <!-- 作品游玩页（WebView 加载 ccw.site/player）；
+             configChanges：旋转按钮切竖/横版掌机时整屏旋转，页面不重建、WebView 保留进度 -->
+        <activity
+            android:name=".ui.creation.CreationPlayActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <!-- 个人主页 -->
+        <activity
+            android:name=".ui.homepage.HomepageActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 软件设置 -->
+        <activity
+            android:name=".ui.settings.SettingsActivity"
+            android:exported="false" />
+
+        <!-- 个人信息（签名 / 个人简介编辑） -->
+        <activity
+            android:name=".ui.personalinfo.PersonalInfoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 游玩时长 -->
+        <activity
+            android:name=".ui.playtime.PlaytimeActivity"
+            android:exported="false" />
+
+        <!-- 自定义按键：列表页 + 编辑页（横屏沉浸式画布，坐标系与试玩页一致） -->
+        <activity
+            android:name=".ui.customkeys.CustomKeysActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.customkeys.CustomKeyEditorActivity"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:windowSoftInputMode="adjustNothing" />
+
+        <!-- 创作中心 -->
+        <activity
+            android:name=".ui.creation.CreationCenterActivity"
+            android:exported="false" />
+
+        <!-- 应用内更新：安全地向安装器共享下载的 APK -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- 应用内语言选择持久化 -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
+        <!-- MainActivity（启动页） -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.search.SearchActivity"
+            android:exported="false" />
+
+        <!-- 添加 LoginActivity -->
+        <activity
+            android:name=".ui.login.LoginActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Ccw_mobile" />
+
+    </application>
+
+</manifest>

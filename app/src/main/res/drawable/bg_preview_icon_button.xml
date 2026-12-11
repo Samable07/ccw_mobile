@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 预览页圆形图标按钮：半透明黑底 + 极细白色描边，轻盈通透 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#4D000000" />
+    <stroke
+        android:width="0.5dp"
+        android:color="#1FFFFFFF" />
+</shape>

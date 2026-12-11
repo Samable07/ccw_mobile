@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  输入框（微信/QQ 风格）：白底 + 6dp 小圆角，纯填充、无描边。
+  靠白色与灰底的色差勾出边界。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/surface" />
+    <corners android:radius="6dp" />
+</shape>

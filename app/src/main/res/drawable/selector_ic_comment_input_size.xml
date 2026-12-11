@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 输入框高度切换按钮：放大状态（isSelected）下显示「缩小」图标，紧凑状态下显示「放大」图标 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_comment_input_shrink" android:state_selected="true" />
+    <item android:drawable="@drawable/ic_comment_input_expand" />
+</selector>

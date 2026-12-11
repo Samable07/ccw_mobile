@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 统一弹窗模板：主按钮（实心深色，日/夜间反相） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/dialog_btn_primary" />
+    <corners android:radius="16dp" />
+</shape>

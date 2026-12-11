@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「我的」页独占一行的卡片（如登录/登出）：与分组卡片同底色同圆角，整块可点，无涟漪 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="22dp" />
+    <solid android:color="@color/surface" />
+</shape>

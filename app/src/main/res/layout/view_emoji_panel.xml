@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 评论输入栏的表情面板：分类标签 + 表情网格（由 EmojiPanelHelper 控制显隐与数据） -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="254dp"
+    android:background="@color/surface"
+    android:orientation="vertical"
+    android:tag="no_tab_swipe"
+    android:visibility="gone">
+
+    <!-- 分类切换：内容由代码生成，选中态用 bg_emoji_chip / filter_option_text -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:fillViewport="true"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/emoji_category_tabs"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- 底部只留基础留白：表情可以铺到面板底部，与退格键重叠时由 EmojiPanelHelper 隐藏按钮 -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/emoji_recycler"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingStart="8dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="8dp" />
+
+        <TextView
+            android:id="@+id/tv_emoji_empty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="表情加载中…"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:ignore="HardcodedText" />
+
+        <!-- 退格：右下角，热区与网格单元格等大（运行时按列宽对齐），视觉是内缩的圆角矩形键，常驻可见；
+             滑到它下面的表情格会被隐藏并禁止点击（见 EmojiPanelHelper.syncOverlapCells） -->
+        <ImageView
+            android:id="@+id/btn_emoji_backspace"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="8dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_emoji_backspace"
+            android:contentDescription="删除"
+            android:padding="16dp"
+            android:src="@drawable/ic_emoji_backspace"
+            app:tint="@color/icon_primary" />
+    </FrameLayout>
+</LinearLayout>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 表情按钮图标：面板展开时用填充版，收起时用轮廓版（配色见 selector_emoji_button_tint） -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_emoji_filled" android:state_selected="true" />
+    <item android:drawable="@drawable/ic_emoji_outline" />
+</selector>

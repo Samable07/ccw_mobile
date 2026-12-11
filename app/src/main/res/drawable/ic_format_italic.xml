@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fluent UI System Icons "text-italic" 24 Regular (MIT, https://github.com/microsoft/fluentui-system-icons)
+     文章编辑页底部格式工具栏按钮；字形按统一视觉高度缩放（高 15/24 视口，宽度上限 20，中心对齐） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.9375"
+        android:scaleY="0.9375"
+        android:pivotX="12"
+        android:pivotY="12">
+    <path
+        android:fillColor="@color/icon_secondary"
+        android:pathData="M18.75 4C19.1642 4 19.5 4.33579 19.5 4.75C19.5 5.16421 19.1642 5.5 18.75 5.5H15.2676L10.3359 18.5H13.75C14.1642 18.5 14.5 18.8358 14.5 19.25C14.5 19.6642 14.1642 20 13.75 20H5.25C4.83579 20 4.5 19.6642 4.5 19.25C4.5 18.8358 4.83579 18.5 5.25 18.5H8.73242L13.6641 5.5H10.25C9.83579 5.5 9.5 5.16421 9.5 4.75C9.5 4.33579 9.83579 4 10.25 4H18.75Z" />
+    </group>
+</vector>

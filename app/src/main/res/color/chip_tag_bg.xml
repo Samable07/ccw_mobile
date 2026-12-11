@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 选中：强调色低透明度底 -->
+    <item android:state_checked="true" android:alpha="0.15" android:color="?attr/accentColor" />
+    <!-- 未选中：次级表面 -->
+    <item android:color="@color/surface_raised" />
+</selector>

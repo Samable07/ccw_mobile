@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 消息卡片封面底：6dp 圆角（占位期间可见）；配合 clipToOutline 把图片/占位图统一裁成圆角矩形 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/surface" />
+    <corners android:radius="6dp" />
+</shape>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 摘要输入块：浅灰底 + 10dp 圆角（文档式轻分区，不用白卡片） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/background" />
+    <corners android:radius="10dp" />
+</shape>

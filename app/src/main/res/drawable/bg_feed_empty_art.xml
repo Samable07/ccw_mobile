@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 空态插画：三只彩块叠在一起（青 / 橙 / 紫），替代原来的灰线图标。
+     纯 drawable 组合，白天夜间通用。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:width="58dp"
+        android:height="58dp"
+        android:drawable="@drawable/ic_blob_teal"
+        android:gravity="start|top" />
+
+    <item
+        android:width="40dp"
+        android:height="40dp"
+        android:drawable="@drawable/ic_blob_orange"
+        android:gravity="end|top"
+        android:right="10dp"
+        android:top="8dp" />
+
+    <item
+        android:width="46dp"
+        android:height="46dp"
+        android:drawable="@drawable/ic_blob_purple"
+        android:gravity="center_horizontal|bottom" />
+</layer-list>

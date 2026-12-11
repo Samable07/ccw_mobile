@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 手势反馈卡片：与底部面板同一语言 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="20dp" />
+    <solid android:color="#80000000" />
+    <stroke
+        android:width="0.5dp"
+        android:color="#1AFFFFFF" />
+</shape>

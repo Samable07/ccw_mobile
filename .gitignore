@@ -1,0 +1,52 @@
+# ===== Gradle / 构建产物 =====
+.gradle/
+build/
+app/build/
+app/release/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+captures/
+.externalNativeBuild/
+.cxx/
+output-metadata.json
+
+# ===== 本地配置与签名（禁止提交） =====
+local.properties
+keystore.properties
+*.jks
+*.keystore
+
+# ===== IDE / 编辑器 =====
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ===== Kotlin 编译缓存 =====
+.kotlin
+
+# ===== JVM 崩溃日志 =====
+hs_err_pid*.log
+replay_pid*.log
+
+# ===== 临时文件 =====
+*.log
+tmp_*
+*.bak
+*.orig
+*~
+
+# ===== 工具缓存 / 本地工作资料 =====
+.zcode/
+.workbuddy/
+
+# ===== 本地笔记（含接口抓包记录与第三方脚本源码） =====
+api记录.txt
+KukeChat for CCW-*.txt
+
+# ===== 含密钥的源码文件（飞书 APP_SECRET / folder token / stats token）=====
+# 不含此文件的仓库 clone 后无法直接编译，需自行补齐该文件
+app/src/main/java/com/samable/ccw_mobile/utils/UpdateManager.kt

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 动态页 Tab 指示条：与主页 Tab 一样收成居中短圆条。
+     外层 View 的宽度 / 位移由代码按栏目宽度设置，这里只画可见的胶囊部分 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:width="28dp"
+        android:height="3dp"
+        android:gravity="center">
+
+        <shape android:shape="rectangle">
+            <solid android:color="@color/feed_accent" />
+            <corners android:radius="2dp" />
+        </shape>
+    </item>
+</layer-list>

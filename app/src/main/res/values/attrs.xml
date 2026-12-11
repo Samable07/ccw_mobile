@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主题强调色：随设置页配色切换（默认绿色） -->
+    <attr name="accentColor" format="color" />
+</resources>

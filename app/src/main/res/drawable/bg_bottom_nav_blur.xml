@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 与 bg_bottom_nav 完全同形状（24dp 圆角），仅底色改为半透明以透出下层高斯模糊。
+     描边让卡片轮廓在白色内容等低对比度背景下仍然清晰（否则圆角"隐形"看起来像方角）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid
+        android:alpha="0.6"
+        android:color="@color/surface_nav" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/divider" />
+    <corners android:radius="24dp" />
+</shape>

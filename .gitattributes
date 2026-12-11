@@ -1,0 +1,16 @@
+# 统一换行符，避免 Windows/Linux 协作时全文件差异
+* text=auto eol=lf
+
+# Shell 脚本必须保持 LF，否则无法执行
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+
+# 二进制文件不做换行符转换
+*.jar binary
+*.apk binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.ttf binary
+*.otf binary

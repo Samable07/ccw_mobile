@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 图片查看器退出：窗口整体淡出，透出下层页面，避免黑色背景硬切 -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="180"
+    android:fromAlpha="1"
+    android:interpolator="@android:interpolator/decelerate_quad"
+    android:toAlpha="0" />

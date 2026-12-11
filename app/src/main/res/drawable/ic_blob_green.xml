@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 彩块吉祥物（绿）：半圆穹顶 + 两只竖胶囊眼睛（evenOdd 镂空） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <path
+        android:fillColor="@color/blob_green"
+        android:fillType="evenOdd"
+        android:pathData="M9,88 a5,5 0 0 0 5,5 h72 a5,5 0 0 0 5,-5 C91,52 73,20 50,20 C27,20 9,52 9,88 Z M34,62 a4.5,4.5 0 0 1 9,0 v10 a4.5,4.5 0 0 1 -9,0 Z M57,58 a4.5,4.5 0 0 1 9,0 v10 a4.5,4.5 0 0 1 -9,0 Z" />
+</vector>

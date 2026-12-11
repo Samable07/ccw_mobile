@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KukeChat 登录页：与动态流里的海报卡同一套视觉——近黑圆角底 + 彩块 + 白色圆标，
+     下面接账号密码输入与一颗反色主按钮。 -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/feed_bg"
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp">
+
+    <ImageView
+        android:id="@+id/iv_kc_back"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_circle_button"
+        android:contentDescription="@string/back"
+        android:padding="9dp"
+        android:src="@drawable/ic_back"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- 海报：彩块 + 品牌 -->
+    <FrameLayout
+        android:id="@+id/fl_kc_login_poster"
+        android:layout_width="0dp"
+        android:layout_height="164dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_kc_poster"
+        android:clipToOutline="true"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/iv_kc_back">
+
+        <ImageView
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="-14dp"
+            android:layout_marginTop="-12dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_blob_orange" />
+
+        <ImageView
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="-26dp"
+            android:layout_marginEnd="-24dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_blob_purple" />
+
+        <ImageView
+            android:layout_width="62dp"
+            android:layout_height="62dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="-24dp"
+            android:layout_marginTop="76dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_blob_teal" />
+
+        <ImageView
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="-16dp"
+            android:layout_marginBottom="-26dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_blob_blue" />
+
+        <ImageView
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="98dp"
+            android:layout_marginEnd="30dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_blob_red" />
+
+        <ImageView
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="-10dp"
+            android:layout_marginBottom="-18dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_blob_green" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_kc_logo"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="K"
+                android:textColor="#0B0B10"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:text="KukeChat"
+                android:textColor="#FFFFFF"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tv_kc_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="22dp"
+        android:text="登录 KukeChat"
+        android:textColor="@color/text_primary"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/fl_kc_login_poster" />
+
+    <TextView
+        android:id="@+id/tv_kc_subtitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:lineSpacingExtra="3dp"
+        android:text="用 KukeChat 账号登录，就能看到好友和所有人的动态。\n这不是 CCW 账号，没注册过可以去网页注册。"
+        android:textColor="@color/feed_text_muted"
+        android:textSize="13sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_kc_title" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/til_kc_account"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="22dp"
+        android:hint="用户名或邮箱"
+        app:boxBackgroundColor="@color/feed_media"
+        app:boxCornerRadiusBottomEnd="16dp"
+        app:boxCornerRadiusBottomStart="16dp"
+        app:boxCornerRadiusTopEnd="16dp"
+        app:boxCornerRadiusTopStart="16dp"
+        app:boxStrokeColor="@color/feed_accent"
+        app:hintTextColor="@color/feed_text_muted"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_kc_subtitle">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/et_kc_account"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textEmailAddress"
+            android:maxLines="1"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/til_kc_password"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="密码"
+        app:boxBackgroundColor="@color/feed_media"
+        app:boxCornerRadiusBottomEnd="16dp"
+        app:boxCornerRadiusBottomStart="16dp"
+        app:boxCornerRadiusTopEnd="16dp"
+        app:boxCornerRadiusTopStart="16dp"
+        app:boxStrokeColor="@color/feed_accent"
+        app:endIconMode="password_toggle"
+        app:hintTextColor="@color/feed_text_muted"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/til_kc_account">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/et_kc_password"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textPassword"
+            android:maxLines="1"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        android:id="@+id/tv_kc_error"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textColor="@color/accent_danger"
+        android:textSize="12sp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/til_kc_password"
+        tools:text="用户名或密码错误"
+        tools:visibility="visible" />
+
+    <TextView
+        android:id="@+id/btn_kc_submit"
+        android:layout_width="0dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_feed_pill"
+        android:gravity="center"
+        android:text="登录"
+        android:textColor="@color/text_on_feed_pill"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_kc_error" />
+
+    <TextView
+        android:id="@+id/tv_kc_register"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:padding="6dp"
+        android:text="没有账号？去 KukeChat 网页注册"
+        android:textColor="@color/feed_accent"
+        android:textSize="13sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btn_kc_submit" />
+</androidx.constraintlayout.widget.ConstraintLayout>

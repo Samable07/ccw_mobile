@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  评论输入栏底板（微信/QQ 风格）：通栏实色灰底，无圆角、无描边、无投影。
+  靠灰底与页面背景的色差区分边界，不再画顶部发丝线（展开表情面板时那条线会变成面板的边框）。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/reply_bar_bg" />
+</shape>

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    图片查看器：沉浸式全屏。层次由下往上为
+    图片 → 加载指示/失败重试 → 顶部工具条（关闭 / 分享 / 保存）。
+    顶部工具条只在「看图」时显示，单击图片可隐藏/唤出，符合主流看图软件的浏览习惯。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/preview_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black">
+
+    <com.samable.ccw_mobile.ui.article.ZoomableImageView
+        android:id="@+id/preview_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/image_preview" />
+
+    <ProgressBar
+        android:id="@+id/preview_loading"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_gravity="center"
+        android:indeterminateTint="@color/text_on_media"
+        tools:visibility="visible" />
+
+    <LinearLayout
+        android:id="@+id/preview_error"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="gone">
+
+        <ImageView
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:alpha="0.55"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_image"
+            app:tint="@color/text_on_media" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/image_load_failed"
+            android:textColor="@color/text_on_media_secondary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/preview_retry"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_preview_retry_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="22dp"
+            android:paddingTop="9dp"
+            android:paddingEnd="22dp"
+            android:paddingBottom="9dp"
+            android:text="@string/image_retry"
+            android:textColor="@color/text_on_media"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/preview_top_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="@drawable/bg_preview_top_scrim"
+        android:gravity="center_vertical"
+        android:minHeight="88dp"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="24dp">
+
+        <ImageButton
+            android:id="@+id/preview_close"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_preview_icon_button"
+            android:contentDescription="@string/close"
+            android:padding="11dp"
+            android:src="@drawable/ic_close"
+            app:tint="@color/text_on_media" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <FrameLayout
+            android:layout_width="42dp"
+            android:layout_height="42dp">
+
+            <ImageButton
+                android:id="@+id/preview_share"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_preview_icon_button"
+                android:contentDescription="@string/share"
+                android:padding="11dp"
+                android:src="@drawable/ic_share_media"
+                app:tint="@color/text_on_media" />
+
+            <ProgressBar
+                android:id="@+id/preview_share_progress"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/text_on_media"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="12dp">
+
+            <ImageButton
+                android:id="@+id/preview_download"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_preview_icon_button"
+                android:contentDescription="@string/download"
+                android:padding="11dp"
+                android:src="@drawable/ic_download"
+                app:tint="@color/text_on_media" />
+
+            <ProgressBar
+                android:id="@+id/preview_save_progress"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/text_on_media"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

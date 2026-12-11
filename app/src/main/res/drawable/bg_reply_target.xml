@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  回复对象提示条（输入框上方）：浅底圆角，左侧删除按钮 + 右侧「回复 @用户：内容…」。
+  内容单行截断，避免长评论把输入栏顶高。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/surface" />
+    <corners android:radius="8dp" />
+</shape>

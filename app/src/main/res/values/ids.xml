@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- View tag：标记「图片/表情加载完成后的重排版」已排程，用于同一帧内合并多次全量重排 -->
+    <item name="tag_span_relayout_pending" type="id" />
+</resources>

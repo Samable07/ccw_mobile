@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 分段控件文字：选中项为主文字色（滑块为浅色块），未选中为次要文字色 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:color="@color/text_primary" />
+    <item android:color="@color/text_secondary" />
+</selector>

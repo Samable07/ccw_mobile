@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 摇杆图标：底座 + 杆 + 摇杆帽（Tabler 风格线性图标，颜色由使用处 tint） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6,17h12a2,2 0,0 1,2 2v1H4v-1a2,2 0,0 1,2 -2z"
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,17v-6"
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,8m-3,0a3,3 0,1 0,6 0a3,3 0,1 0,-6 0"
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+</vector>

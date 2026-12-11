@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="144dp"
+    android:height="150dp"
+    android:viewportWidth="144"
+    android:viewportHeight="150">
+    <!-- 底部落影：与十字同形、再下移 3（≈2.75dp），只从十字下缘露出一条，形成悬浮感；
+         想调浓淡改 fillColor 的透明度 -->
+    <group android:translateY="6">
+        <path
+            android:fillColor="#33000000"
+            android:pathData="M60,0 H84 Q96,0 96,12 V40 Q96,48 104,48 H132 Q144,48 144,60 V84 Q144,96 132,96 H104 Q96,96 96,104 V132 Q96,144 84,144 H60 Q48,144 48,132 V104 Q48,96 40,96 H12 Q0,96 0,84 V60 Q0,48 12,48 H40 Q48,48 48,40 V12 Q48,0 60,0 Z" />
+    </group>
+    <!-- 整体连通十字：单条路径（臂宽 48，凸角 r=12，凹角 r=8），无任何接缝；
+         填充与 ABXY 同一炭黑 #3A4148。整体下移 3，给落影留出底部空间并保持图形居中 -->
+    <group android:translateY="3">
+        <path
+            android:fillColor="#3A4148"
+            android:strokeColor="#262C33"
+            android:strokeWidth="1"
+            android:pathData="M60,0 H84 Q96,0 96,12 V40 Q96,48 104,48 H132 Q144,48 144,60 V84 Q144,96 132,96 H104 Q96,96 96,104 V132 Q96,144 84,144 H60 Q48,144 48,132 V104 Q48,96 40,96 H12 Q0,96 0,84 V60 Q0,48 12,48 H40 Q48,48 48,40 V12 Q48,0 60,0 Z" />
+        <!-- 中心圆盘：十字交汇处的大圆凹 -->
+        <path
+            android:fillColor="#333940"
+            android:strokeColor="#262C33"
+            android:strokeWidth="1"
+            android:pathData="M72,52 a20,20 0 1,0 0.1,0 Z" />
+    </group>
+</vector>

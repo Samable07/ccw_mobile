@@ -1,0 +1,689 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  鏂囩珷缂栬緫椤碉紙鏂囨。寮忓竷灞€锛屽弬鑰冮涔︽枃妗ｇЩ鍔ㄧ锛夛細
+  椤舵爮锛堣繑鍥?/ 鏍囬 + 淇濆瓨鐘舵€?/ 棰勮 路 鍙戝竷锛?+ 鐧界焊鐢诲竷锛堝皝闈€佹爣棰樸€佸垎绫汇€佹憳瑕佸潡銆佹鏂囷級
+  + 搴曢儴鏍煎紡宸ュ叿鏍忥紙璐撮敭鐩樹笂娌匡紝闅忛敭鐩樹笂绉伙級銆?
+  璁捐瑕佺偣锛氱敾甯冪函鐧戒笉濂楀崱鐗囷紝鍒嗗尯闈犵暀鐧戒笌 1dp 缁嗙嚎锛涘浘鏍囨寜閽棤搴曡壊锛岄潬 40dp 瑙︽帶鍖轰笌娑熸吉鍙嶉銆?
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface"
+    android:orientation="vertical">
+
+    <!-- ===================== 椤堕儴鏍?===================== -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp">
+
+        <ImageView
+            android:id="@+id/iv_back"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:padding="8dp"
+            android:src="@drawable/ic_back" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_header_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/article_edit_title"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <!-- 保存状态：状态点 + 灰字表达，状态不只靠颜色（失败态变红、可点重试） -->
+            <TextView
+                android:id="@+id/tv_save_state"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:drawableStart="@drawable/dot_save_state"
+                android:drawablePadding="5dp"
+                android:gravity="center_vertical"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- 撤销 / 重做：不可用时降到 25% 透明度，只留位置不抢注意力 -->
+        <ImageView
+            android:id="@+id/btn_undo"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:alpha="0.3"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/article_undo"
+            android:focusable="false"
+            android:padding="7dp"
+            android:src="@drawable/ic_undo"
+            app:tint="@color/icon_secondary" />
+
+        <ImageView
+            android:id="@+id/btn_redo"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
+            android:alpha="0.3"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/article_redo"
+            android:focusable="false"
+            android:padding="7dp"
+            android:src="@drawable/ic_redo"
+            app:tint="@color/icon_secondary" />
+
+        <!-- 发布（主动作）：顶栏唯一的强调色实心元素，一眼可辨 -->
+        <TextView
+            android:id="@+id/btn_publish"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_publish_pill"
+            android:contentDescription="@string/article_publish"
+            android:gravity="center"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:text="@string/article_publish_button"
+            android:textColor="@color/text_on_accent"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- ===================== 缂栬緫鐢诲竷 ===================== -->
+    <ScrollView
+        android:id="@+id/scroll_editor"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/layout_editor_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="24dp">
+
+            <!-- ========== 灏侀潰锛?6:9锛?========== -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_cover"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/background"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <FrameLayout
+                        android:id="@+id/fl_cover"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:background="@drawable/bg_cover_placeholder"
+                        app:layout_constraintDimensionRatio="16:9"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent">
+
+                        <!-- 绌烘€?-->
+                        <LinearLayout
+                            android:id="@+id/cover_placeholder"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <ImageView
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:alpha="0.7"
+                                android:contentDescription="@string/article_add_cover"
+                                android:src="@drawable/ic_image"
+                                app:tint="@color/text_secondary" />
+
+                            <TextView
+                                android:id="@+id/tv_cover_hint"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/article_add_cover"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp" />
+
+                            <TextView
+                                android:id="@+id/tv_cover_sub_hint"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:alpha="0.6"
+                                android:text="@string/article_cover_ratio_hint"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <!-- 宸查€夊皝闈?-->
+                        <ImageView
+                            android:id="@+id/iv_cover_preview"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/article_cover_preview"
+                            android:scaleType="centerCrop"
+                            android:visibility="gone" />
+
+                        <!-- 灏侀潰涓婃枃瀛楃殑鍙鎬у帇鏆楀眰 -->
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="72dp"
+                            android:layout_gravity="bottom"
+                            android:background="@drawable/bg_cover_scrim" />
+
+                        <!-- 涓婁紶涓伄缃?-->
+                        <LinearLayout
+                            android:id="@+id/cover_loading"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="#66000000"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <ProgressBar
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:indeterminateTint="@color/white" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/article_uploading"
+                                android:textColor="@color/white"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <!-- 棰勮鎬佹搷浣滐細鍘嬪湪鍘嬫殫灞備笂鐨勭函鏂囧瓧鎸夐挳 -->
+                        <LinearLayout
+                            android:id="@+id/cover_actions"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|end"
+                            android:layout_marginEnd="14dp"
+                            android:layout_marginBottom="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:id="@+id/btn_cover_change"
+                                android:layout_width="wrap_content"
+                                android:layout_height="32dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:gravity="center"
+                                android:paddingStart="6dp"
+                                android:paddingEnd="6dp"
+                                android:text="@string/article_change_image"
+                                android:textColor="@color/text_on_media"
+                                android:textSize="12sp" />
+
+                            <View
+                                android:layout_width="1dp"
+                                android:layout_height="11dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_marginEnd="6dp"
+                                android:alpha="0.45"
+                                android:background="@color/text_on_media" />
+
+                            <TextView
+                                android:id="@+id/btn_cover_clear"
+                                android:layout_width="wrap_content"
+                                android:layout_height="32dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:gravity="center"
+                                android:paddingStart="6dp"
+                                android:paddingEnd="6dp"
+                                android:text="@string/article_clear_cover"
+                                android:textColor="@color/text_on_media"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </FrameLayout>
+                </androidx.constraintlayout.widget.ConstraintLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- ========== 鏍囬 ========== -->
+            <EditText
+                android:id="@+id/et_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:background="@null"
+                android:hint="@string/article_title_hint"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:lineSpacingExtra="4dp"
+                android:maxLines="4"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/search_hint"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:background="@color/divider" />
+
+            <!-- ========== 鍒嗙被鏍囩锛堝崟琛岋紝鍙乏鍙虫粦鍔級 ========== -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/article_section_tags"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_tags"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="8dp"
+                    app:singleLine="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_tag_free"
+                        style="@style/Widget.MaterialComponents.Chip.Action"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:checked="true"
+                        android:text="@string/article_tag_discussion"
+                        android:textColor="@color/chip_tag_text"
+                        android:textSize="12sp"
+                        app:checkedIconVisible="false"
+                        app:chipBackgroundColor="@color/chip_tag_bg"
+                        app:chipCornerRadius="15dp"
+                        app:chipEndPadding="12dp"
+                        app:chipMinHeight="30dp"
+                        app:chipStartPadding="12dp"
+                        app:ensureMinTouchTargetSize="false"
+                        app:rippleColor="@android:color/transparent" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_tag_tutorial"
+                        style="@style/Widget.MaterialComponents.Chip.Action"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/article_tag_tutorial"
+                        android:textColor="@color/chip_tag_text"
+                        android:textSize="12sp"
+                        app:checkedIconVisible="false"
+                        app:chipBackgroundColor="@color/chip_tag_bg"
+                        app:chipCornerRadius="15dp"
+                        app:chipEndPadding="12dp"
+                        app:chipMinHeight="30dp"
+                        app:chipStartPadding="12dp"
+                        app:ensureMinTouchTargetSize="false"
+                        app:rippleColor="@android:color/transparent" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_tag_game_guide"
+                        style="@style/Widget.MaterialComponents.Chip.Action"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/article_tag_game_guide"
+                        android:textColor="@color/chip_tag_text"
+                        android:textSize="12sp"
+                        app:checkedIconVisible="false"
+                        app:chipBackgroundColor="@color/chip_tag_bg"
+                        app:chipCornerRadius="15dp"
+                        app:chipEndPadding="12dp"
+                        app:chipMinHeight="30dp"
+                        app:chipStartPadding="12dp"
+                        app:ensureMinTouchTargetSize="false"
+                        app:rippleColor="@android:color/transparent" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_tag_novel"
+                        style="@style/Widget.MaterialComponents.Chip.Action"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/article_tag_novel"
+                        android:textColor="@color/chip_tag_text"
+                        android:textSize="12sp"
+                        app:checkedIconVisible="false"
+                        app:chipBackgroundColor="@color/chip_tag_bg"
+                        app:chipCornerRadius="15dp"
+                        app:chipEndPadding="12dp"
+                        app:chipMinHeight="30dp"
+                        app:chipStartPadding="12dp"
+                        app:ensureMinTouchTargetSize="false"
+                        app:rippleColor="@android:color/transparent" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_tag_help"
+                        style="@style/Widget.MaterialComponents.Chip.Action"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/article_tag_help"
+                        android:textColor="@color/chip_tag_text"
+                        android:textSize="12sp"
+                        app:checkedIconVisible="false"
+                        app:chipBackgroundColor="@color/chip_tag_bg"
+                        app:chipCornerRadius="15dp"
+                        app:chipEndPadding="12dp"
+                        app:chipMinHeight="30dp"
+                        app:chipStartPadding="12dp"
+                        app:ensureMinTouchTargetSize="false"
+                        app:rippleColor="@android:color/transparent" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_tag_midnight"
+                        style="@style/Widget.MaterialComponents.Chip.Action"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/article_tag_midnight"
+                        android:textColor="@color/chip_tag_text"
+                        android:textSize="12sp"
+                        app:checkedIconVisible="false"
+                        app:chipBackgroundColor="@color/chip_tag_bg"
+                        app:chipCornerRadius="15dp"
+                        app:chipEndPadding="12dp"
+                        app:chipMinHeight="30dp"
+                        app:chipStartPadding="12dp"
+                        app:ensureMinTouchTargetSize="false"
+                        app:rippleColor="@android:color/transparent" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_tag_studio"
+                        style="@style/Widget.MaterialComponents.Chip.Action"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checkable="true"
+                        android:text="@string/article_tag_studio"
+                        android:textColor="@color/chip_tag_text"
+                        android:textSize="12sp"
+                        app:checkedIconVisible="false"
+                        app:chipBackgroundColor="@color/chip_tag_bg"
+                        app:chipCornerRadius="15dp"
+                        app:chipEndPadding="12dp"
+                        app:chipMinHeight="30dp"
+                        app:chipStartPadding="12dp"
+                        app:ensureMinTouchTargetSize="false"
+                        app:rippleColor="@android:color/transparent" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
+            <!-- ========== 鎽樿 ========== -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_excerpt_rule"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="2dp"
+                android:paddingBottom="2dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/article_section_excerpt"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <EditText
+                    android:id="@+id/et_excerpt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:background="@null"
+                    android:gravity="top"
+                    android:hint="@string/article_excerpt_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:lineSpacingExtra="3dp"
+                    android:maxLines="5"
+                    android:minLines="2"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/search_hint"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- ========== 姝ｆ枃 ========== -->
+            <com.samable.ccw_mobile.ui.widget.ToolbarEditText
+                android:id="@+id/et_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@null"
+                android:gravity="top"
+                android:hint="@string/article_content_hint"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:lineSpacingExtra="5dp"
+                android:minLines="12"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/search_hint"
+                android:textSize="17sp" />
+
+            <!--
+              WebView 正文编辑器（设置「文章 > webview 渲染内容」开启时使用）：
+              与文章详情页正文共用 article.css，编辑时所见即详情页效果。
+              默认隐藏，启用时与 et_content 二选一显示。
+            -->
+            <WebView
+                android:id="@+id/web_editor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@android:color/transparent"
+                android:nestedScrollingEnabled="false"
+                android:visibility="gone"
+                tools:ignore="WebViewLayout" />
+
+            <TextView
+                android:id="@+id/tv_char_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginTop="6dp"
+                android:alpha="0.6"
+                android:text="@string/article_char_count_zero"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- ===================== 搴曢儴鍥哄畾鍖猴紙闅忛敭鐩樹笂绉伙級 ===================== -->
+    <LinearLayout
+        android:id="@+id/layout_bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface"
+        android:orientation="vertical">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/divider" />
+
+        <!-- 鏍煎紡宸ュ叿鏍忥細鎵佸钩鍥炬爣 + 鍒嗙粍缁嗙嚎锛屾渶鍙充晶鏄彃鍏ュ浘鐗?-->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- 鏍囬 1~6锛氭憡骞冲湪宸ュ叿鏍忥紝鐐瑰摢绾ц鍝骇锛圚1..H6 鏄牸寮忔爣璁帮紝涓嶉殢璇█鍙樺寲锛?-->
+                <ImageView
+                    android:id="@+id/btn_heading_1"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_heading_1"
+                    android:src="@drawable/ic_h_1" />
+                <ImageView
+                    android:id="@+id/btn_heading_2"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_heading_2"
+                    android:src="@drawable/ic_h_2" />
+                <ImageView
+                    android:id="@+id/btn_heading_3"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_heading_3"
+                    android:src="@drawable/ic_h_3" />
+                <ImageView
+                    android:id="@+id/btn_heading_4"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_heading_4"
+                    android:src="@drawable/ic_h_4" />
+                <ImageView
+                    android:id="@+id/btn_heading_5"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_heading_5"
+                    android:src="@drawable/ic_h_5" />
+                <ImageView
+                    android:id="@+id/btn_heading_6"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_heading_6"
+                    android:src="@drawable/ic_h_6" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@color/divider" />
+
+                <ImageView
+                    android:id="@+id/btn_format_bold"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_bold"
+                    android:src="@drawable/ic_format_bold" />
+                <ImageView
+                    android:id="@+id/btn_format_italic"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_italic"
+                    android:src="@drawable/ic_format_italic" />
+                <ImageView
+                    android:id="@+id/btn_format_underline"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_underline"
+                    android:src="@drawable/ic_format_underline" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@color/divider" />
+
+                <ImageView
+                    android:id="@+id/btn_insert_image"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_insert_image"
+                    android:src="@drawable/ic_image" />
+                <ImageView
+                    android:id="@+id/btn_insert_link"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_insert_link"
+                    android:src="@drawable/ic_tool_link" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@color/divider" />
+
+                <ImageView
+                    android:id="@+id/btn_format_list"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_bulleted_list"
+                    android:src="@drawable/ic_format_list" />
+                <ImageView
+                    android:id="@+id/btn_format_ordered"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_numbered_list"
+                    android:src="@drawable/ic_format_ol" />
+                <ImageView
+                    android:id="@+id/btn_format_quote"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_format_quote"
+                    android:src="@drawable/ic_format_quote" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@color/divider" />
+
+                <ImageView
+                    android:id="@+id/btn_insert_work"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_card_work"
+                    android:src="@drawable/ic_card_work" />
+                <ImageView
+                    android:id="@+id/btn_insert_user"
+                    style="@style/Widget.Ccw.ToolIcon"
+                    android:contentDescription="@string/article_card_user"
+                    android:src="@drawable/ic_card_user" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+
+</LinearLayout>

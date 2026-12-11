@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 消息页 Tab 选中滑块：内缩的圆角块，选中栏目由此获得「抬起」的层次 -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="6dp"
+    android:insetRight="6dp"
+    android:insetTop="5dp"
+    android:insetBottom="5dp">
+
+    <shape android:shape="rectangle">
+        <solid android:color="@color/tab_selected_bg" />
+        <corners android:radius="14dp" />
+    </shape>
+</inset>

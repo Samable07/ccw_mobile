@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 动态空态 / 失败态按钮底：实心主题色胶囊 + 涟漪 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/ripple_on_accent">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/accentColor" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+</ripple>

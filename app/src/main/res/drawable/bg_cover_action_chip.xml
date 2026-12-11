@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 封面上的半透明动作胶囊（更换 / 删除），压在图片上保证可读 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#8A000000" />
+    <corners android:radius="14dp" />
+</shape>
