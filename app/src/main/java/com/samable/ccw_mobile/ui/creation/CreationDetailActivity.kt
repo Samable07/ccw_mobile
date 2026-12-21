@@ -1,14 +1,22 @@
 package com.samable.ccw_mobile.ui.creation
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.text.Spanned
 import android.util.Log
+import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupWindow
+import android.widget.RatingBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.samable.ccw_mobile.ui.base.BaseActivity
@@ -42,6 +50,9 @@ import com.samable.ccw_mobile.utils.CommentImageUploader
 import com.samable.ccw_mobile.utils.ThemeManager
 import com.samable.ccw_mobile.utils.CookieManager
 import com.samable.ccw_mobile.utils.EmojiPanelHelper
+import com.samable.ccw_mobile.utils.ExtensionReviewTag
+import com.samable.ccw_mobile.utils.ExtensionRiskInfo
+import com.samable.ccw_mobile.utils.ExtensionRiskManager
 import com.samable.ccw_mobile.utils.CreationInteractionManager
 import com.samable.ccw_mobile.utils.MarkdownRenderer
 import com.samable.ccw_mobile.utils.PinPullController
@@ -61,6 +72,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * 作品详情页
@@ -118,6 +130,19 @@ class CreationDetailActivity : BaseActivity() {
     /** 封面是否已由跳转来源的 coverUrl extra 提供（未提供时用详情数据兜底加载） */
     private var coverFromExtra = false
     private var authorOid: String? = null
+
+    /** 「使用的拓展」风险信息悬浮卡片 */
+    private var extensionRiskPopup: PopupWindow? = null
+
+    /** 拓展标签渲染批次号：丢弃旧批次的异步回调，避免重建后错乱 */
+    private var extensionsRenderToken = 0
+
+    private data class ExtensionChipItem(
+        val index: Int,
+        val chip: LinearLayout,
+        var info: ExtensionRiskInfo? = null,
+        var resolved: Boolean = false
+    )
 
     // ===================== 点赞 / 收藏 / 投币 =====================
     private var liked = false
@@ -1453,23 +1478,37 @@ class CreationDetailActivity : BaseActivity() {
             if (extensions.any { it.equals("modeck", ignoreCase = true) }) View.VISIBLE else View.GONE
     }
 
-    /** 拓展标签：纯文本 tag 单行横向滚动（复用 bg_tag 卡牌样式） */
+    /**
+     * 拓展标签：单行横向滚动（复用 bg_tag 卡牌样式）。
+     * 扩展广场（未经 CCW 审核）的拓展名字前加圆形感叹号，点击弹出风险信息悬浮卡片；
+     * 官方内置拓展接口查无记录，不显示感叹号。
+     */
     private fun renderExtensions(extensions: List<String>) {
         binding.llExtensions.removeAllViews()
+        dismissExtensionRiskPopup()
+        val token = ++extensionsRenderToken
         val list = extensions.filter { it.isNotBlank() }
         if (list.isEmpty()) {
             binding.tvExtensionsEmpty.visibility = View.VISIBLE
             return
         }
         binding.tvExtensionsEmpty.visibility = View.GONE
-        list.forEach { ext ->
-            val chip = TextView(this)
-            chip.text = ext
-            chip.setTextColor(ThemeManager.accentColor(this))
-            chip.textSize = 12f
+        val items = mutableListOf<ExtensionChipItem>()
+        list.forEachIndexed { index, ext ->
+            val chip = LinearLayout(this)
+            chip.orientation = LinearLayout.HORIZONTAL
+            chip.gravity = Gravity.CENTER_VERTICAL
             chip.setBackgroundResource(R.drawable.bg_tag)
-            val padding = dp(6)
-            chip.setPadding(padding, dp(2), padding, dp(2))
+            val hPad = dp(8)
+            val vPad = dp(3)
+            chip.setPadding(hPad, vPad, hPad, vPad)
+
+            val label = TextView(this)
+            label.text = ext
+            label.setTextColor(ThemeManager.accentColor(this))
+            label.textSize = 13f
+            chip.addView(label)
+
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1477,7 +1516,229 @@ class CreationDetailActivity : BaseActivity() {
             lp.marginEnd = dp(8)
             chip.layoutParams = lp
             binding.llExtensions.addView(chip)
+
+            val item = ExtensionChipItem(index, chip)
+            items.add(item)
+
+            // 信息按 eid 缓存 24 小时：命中缓存立即回调，过期后重新请求
+            ExtensionRiskManager.load(this, ext) { info ->
+                if (token != extensionsRenderToken) return@load
+                item.resolved = true
+                item.info = info
+                if (info != null && (chip.childCount == 0 || chip.getChildAt(0) !is ImageView)) {
+                    val icon = ImageView(this)
+                    icon.setImageResource(R.drawable.ic_ext_unreviewed)
+                    val iconLp = LinearLayout.LayoutParams(dp(16), dp(16))
+                    iconLp.marginEnd = dp(4)
+                    icon.layoutParams = iconLp
+                    chip.addView(icon, 0)
+                }
+                if (info != null) {
+                    (chip.getChildAt(0) as? ImageView)?.setColorFilter(extensionWarningColor(info))
+                    chip.setOnClickListener { showExtensionRiskPopup(chip, info) }
+                }
+                reorderExtensionChips(items)
+            }
         }
+    }
+
+    /**
+     * 重排拓展胶囊：未经 CCW 审核（带感叹号）的排前面，官方内置排后面；
+     * 组内保持原有顺序；结果尚未返回的暂时居中，避免先跳到官方组再跳回。
+     */
+    private fun reorderExtensionChips(items: List<ExtensionChipItem>) {
+        val sorted = items.sortedWith(
+            compareBy<ExtensionChipItem> {
+                when {
+                    it.resolved && it.info != null -> 0
+                    !it.resolved -> 1
+                    else -> 2
+                }
+            }.thenBy { it.index }
+        )
+        val current = (0 until binding.llExtensions.childCount).map { binding.llExtensions.getChildAt(it) }
+        if (current == sorted.map { it.chip }) return
+        binding.llExtensions.removeAllViews()
+        sorted.forEach { binding.llExtensions.addView(it.chip) }
+    }
+
+    /** 感叹号颜色：>4 绿、3~4 黄、<3 红，无评分/0 分灰 */
+    private fun extensionWarningColor(info: ExtensionRiskInfo): Int {
+        if (info.reviewCount <= 0 || info.averageRating <= 0.0) {
+            return ContextCompat.getColor(this, R.color.text_secondary)
+        }
+        return when {
+            info.averageRating > 4.0 -> ContextCompat.getColor(this, R.color.main_green)
+            info.averageRating >= 3.0 -> ContextCompat.getColor(this, R.color.ext_risk_yellow)
+            else -> ContextCompat.getColor(this, R.color.accent_danger)
+        }
+    }
+
+    private fun dismissExtensionRiskPopup() {
+        extensionRiskPopup?.dismiss()
+        extensionRiskPopup = null
+    }
+
+    /** 点击感叹号后展示的悬浮卡片：版本、名称、作者、评分、风险标签、精选评价 */
+    private fun showExtensionRiskPopup(anchor: View, info: ExtensionRiskInfo) {
+        dismissExtensionRiskPopup()
+        val card = layoutInflater.inflate(R.layout.popup_extension_risk, null)
+        val tvVersion = card.findViewById<TextView>(R.id.tv_ext_version)
+        val tvName = card.findViewById<TextView>(R.id.tv_ext_name)
+        val tvPublisher = card.findViewById<TextView>(R.id.tv_ext_publisher)
+        val rbRating = card.findViewById<RatingBar>(R.id.rb_ext_rating)
+        val tvRating = card.findViewById<TextView>(R.id.tv_ext_rating)
+        val llTags = card.findViewById<LinearLayout>(R.id.ll_ext_tags)
+        val svReview = card.findViewById<ScrollView>(R.id.sv_ext_review)
+        val tvReview = card.findViewById<TextView>(R.id.tv_ext_review)
+        val tvReviewer = card.findViewById<TextView>(R.id.tv_ext_reviewer)
+        // 「点击查看详情」暂隐藏
+        card.findViewById<TextView>(R.id.tv_ext_detail).visibility = View.GONE
+
+        if (info.version.isBlank()) {
+            tvVersion.visibility = View.GONE
+        } else {
+            tvVersion.visibility = View.VISIBLE
+            tvVersion.text = "V ${info.version}"
+        }
+        tvName.text = info.name
+        if (info.publisherName.isBlank()) {
+            tvPublisher.visibility = View.GONE
+        } else {
+            tvPublisher.visibility = View.VISIBLE
+            tvPublisher.text = "@${info.publisherName}"
+        }
+        val starFilled = ContextCompat.getColor(this, R.color.accent_orange)
+        val starEmpty = ContextCompat.getColor(this, R.color.text_secondary)
+        rbRating.progressTintList = ColorStateList.valueOf(starFilled)
+        rbRating.secondaryProgressTintList = ColorStateList.valueOf(starFilled)
+        rbRating.progressBackgroundTintList = ColorStateList.valueOf(starEmpty)
+        if (info.reviewCount > 0) {
+            rbRating.rating = info.averageRating.toFloat().coerceIn(0f, 5f)
+            tvRating.text = String.format(Locale.US, "%.1f (%d 人评分)", info.averageRating, info.reviewCount)
+        } else {
+            rbRating.rating = 0f
+            tvRating.text = "暂无评分"
+        }
+
+        llTags.removeAllViews()
+        info.tags.forEach { tag -> llTags.addView(buildExtensionTagView(tag)) }
+        llTags.visibility = if (info.tags.isEmpty()) View.GONE else View.VISIBLE
+
+        if (info.reviewText.isBlank()) {
+            svReview.visibility = View.GONE
+        } else {
+            svReview.visibility = View.VISIBLE
+            tvReview.text = info.reviewText
+        }
+        if (info.reviewerName.isBlank()) {
+            tvReviewer.visibility = View.GONE
+        } else {
+            tvReviewer.visibility = View.VISIBLE
+            tvReviewer.text = "——${info.reviewerName}"
+        }
+
+        val popupWidth = dp(280)
+        val popup = PopupWindow(
+            card,
+            popupWidth,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            true
+        )
+        popup.isOutsideTouchable = true
+        popup.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        popup.elevation = dp(8).toFloat()
+
+        // 先测量高度，默认显示在胶囊上方；顶部空间不足时改到下方
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY)
+        val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        card.measure(widthSpec, heightSpec)
+        // 评价超过 3 行时限制可视高度，按住评价区域循环上下滚动
+        if (info.reviewText.isNotBlank()) {
+            val maxReviewHeight = tvReview.lineHeight * 3 + dp(4)
+            if (tvReview.height > maxReviewHeight) {
+                val svLp = svReview.layoutParams
+                svLp.height = maxReviewHeight
+                svReview.layoutParams = svLp
+                card.measure(widthSpec, heightSpec)
+                setupExtensionReviewHoldScroll(svReview, tvReview, popup)
+            }
+        }
+        val popupHeight = card.measuredHeight
+        val loc = IntArray(2)
+        anchor.getLocationOnScreen(loc)
+        val screenWidth = resources.displayMetrics.widthPixels
+        val x = loc[0].coerceAtMost(screenWidth - popupWidth - dp(12)).coerceAtLeast(dp(12))
+        var y = loc[1] - popupHeight - dp(6)
+        if (y < dp(48)) y = loc[1] + anchor.height + dp(6)
+
+        extensionRiskPopup = popup
+        popup.showAtLocation(anchor, Gravity.NO_GRAVITY, x, y)
+    }
+
+    /** 长评价按住时在可视区域内循环上下滚动；松手停止并回到顶部 */
+    private fun setupExtensionReviewHoldScroll(scroll: ScrollView, content: TextView, popup: PopupWindow) {
+        val step = resources.displayMetrics.density * 0.5f
+        var pos = 0f
+        var dir = 1
+        val runnable = object : Runnable {
+            override fun run() {
+                val max = (content.height - scroll.height).coerceAtLeast(0)
+                if (max <= 0) return
+                pos += dir * step
+                if (pos >= max) {
+                    pos = max.toFloat()
+                    dir = -1
+                } else if (pos <= 0f) {
+                    pos = 0f
+                    dir = 1
+                }
+                scroll.scrollTo(0, pos.roundToInt())
+                scroll.postDelayed(this, 16L)
+            }
+        }
+        scroll.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                    scroll.removeCallbacks(runnable)
+                    scroll.scrollTo(0, 0)
+                    pos = 0f
+                    dir = 1
+                    scroll.post(runnable)
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    scroll.removeCallbacks(runnable)
+                    scroll.scrollTo(0, 0)
+                    true
+                }
+                else -> true
+            }
+        }
+        popup.setOnDismissListener { scroll.removeCallbacks(runnable) }
+    }
+
+    /** 悬浮卡片内的评价标签胶囊：安全绿、危险红，其余风险类橙色 */
+    private fun buildExtensionTagView(tag: ExtensionReviewTag): TextView {
+        val view = TextView(this)
+        view.text = "${tag.tag} (${tag.count})"
+        view.textSize = 11f
+        val (bgRes, colorRes) = when (tag.tag) {
+            "安全" -> R.drawable.bg_ext_tag_safe to R.color.main_green
+            "危险" -> R.drawable.bg_ext_tag_danger to R.color.accent_danger
+            else -> R.drawable.bg_ext_tag_warn to R.color.accent_orange
+        }
+        view.setBackgroundResource(bgRes)
+        view.setTextColor(ContextCompat.getColor(this, colorRes))
+        view.setPadding(dp(7), dp(1), dp(7), dp(1))
+        val lp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        lp.marginEnd = dp(6)
+        view.layoutParams = lp
+        return view
     }
 
     /** 字节数转可读大小（B/KB/MB） */

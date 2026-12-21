@@ -15,8 +15,10 @@ import com.google.gson.Gson
 import com.samable.ccw_mobile.R
 import com.samable.ccw_mobile.model.Comment
 import com.samable.ccw_mobile.model.CommentPageResponse
+import com.samable.ccw_mobile.utils.BadgeHelper
 import com.samable.ccw_mobile.utils.MarkdownRenderer
 import com.samable.ccw_mobile.utils.SettingsManager
+import com.samable.ccw_mobile.utils.TextCopyHelper
 import com.samable.ccw_mobile.utils.ThemePlaceholder
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -161,6 +163,14 @@ class CommentAdapter(
             val comment = commentAt(pos) ?: return@setOnClickListener
             onReplyClick?.invoke(comment, null)
         }
+        // 长按评论正文：复制该条评论全文（优先于回复点击，不触发回复）
+        holder.content.setOnLongClickListener {
+            val pos = holder.bindingAdapterPosition
+            if (pos == RecyclerView.NO_POSITION) return@setOnLongClickListener true
+            val comment = commentAt(pos) ?: return@setOnLongClickListener true
+            TextCopyHelper.copyComment(holder.content.context, comment.content)
+            true
+        }
 
         // 点击监听只设置一次（RecyclerView 标准做法，避免回收复用后监听丢失）
         holder.repliesToggle.setOnClickListener {
@@ -236,7 +246,7 @@ class CommentAdapter(
         holder.time.text = formatRelativeTime(comment.createdAt)
 
         // 内容：评论区只渲染 markdown 图片，其它标记（含表情的「分类名_表情名」下划线）原样显示
-        // linkCards：评论里的站内链接（作品/文章/用户）渲染为可点击的通栏卡片
+        // linkCards：主评论里的站内链接（作品/文章/用户）渲染为可点击的通栏卡片，其余链接显示为下划线蓝链
         holder.content.text = MarkdownRenderer.renderComment(comment.content, holder.content, onImageClick, linkCards = true)
 
         // 点赞状态（已点赞显示实心爱心 + 强调色）
@@ -651,6 +661,10 @@ class CommentAdapter(
                             }
                             adjustViewBounds = true
                             scaleType = ImageView.ScaleType.FIT_CENTER
+                            contentDescription = rel.approvalTagName ?: "用户勋章"
+                            setOnClickListener { v ->
+                                BadgeHelper.showBadgePreview(v, rel)
+                            }
                         }
                         Glide.with(ctx)
                             .load(rel.approvalIconLink)
@@ -692,9 +706,10 @@ class CommentAdapter(
         name.text = reply.commenter?.name ?: "匿名用户"
         renderBadges(badges, name, reply)
         time.text = formatRelativeTime(reply.createdAt)
-        // 回复内容：同样只渲染图片，其余标记原样显示；站内链接渲染为卡片。
+        // 回复内容：同样只渲染图片，其余标记原样显示；楼中楼回复不显示链接卡片，
+        // 链接统一显示为带下划线的可点击链接（点击按站内路由/系统浏览器打开）。
         // 仅楼中楼回复（被回复对象不是根评论作者）才显示"回复 @xxx："前缀，@xxx 用主题强调色
-        val rendered = MarkdownRenderer.renderComment(reply.content, content, onImageClick, linkCards = true)
+        val rendered = MarkdownRenderer.renderComment(reply.content, content, onImageClick, linkCards = false)
         val receiverName = reply.receiver?.name
         val nested = when {
             reply.replyToId != null && reply.parentId != null -> reply.replyToId != reply.parentId
@@ -746,6 +761,11 @@ class CommentAdapter(
         replyLabel.setOnClickListener(replyListener)
         // 内容 TextView 因 movementMethod 自带 clickable，会先于 row 消费点击，单独挂监听
         content.setOnClickListener(replyListener)
+        // 长按回复正文：复制该条回复全文
+        content.setOnLongClickListener {
+            TextCopyHelper.copyComment(ctx, reply.content)
+            true
+        }
 
         container.addView(row)
     }

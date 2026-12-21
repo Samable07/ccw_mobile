@@ -75,6 +75,8 @@
     <color name="accent_blue">#4FC3F7</color>
     <color name="accent_purple">#B388FF</color>
     <color name="accent_orange">#FFB74D</color>
+    <!-- 拓展评分 3~4 分的警示黄（夜间提亮） -->
+    <color name="ext_risk_yellow">#FACC15</color>
     <!-- 危险操作（删除卡片等�?-->
     <color name="accent_danger">#FF6B6B</color>
 

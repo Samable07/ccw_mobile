@@ -11,6 +11,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,6 +28,8 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.samable.ccw_mobile.R
 import com.samable.ccw_mobile.databinding.ActivityHomepageBinding
+import com.samable.ccw_mobile.model.ApprovalListResponse
+import com.samable.ccw_mobile.model.ApprovalTagRelation
 import com.samable.ccw_mobile.model.Comment
 import com.samable.ccw_mobile.model.CommentCreateResponse
 import com.samable.ccw_mobile.model.Commenter
@@ -41,6 +44,7 @@ import com.samable.ccw_mobile.ui.comment.CommentAdapter
 import com.samable.ccw_mobile.ui.article.ImagePreviewActivity
 import com.samable.ccw_mobile.ui.creation.CreationDetailActivity
 import com.samable.ccw_mobile.ui.search.ArticleAdapter
+import com.samable.ccw_mobile.utils.BadgeHelper
 import com.samable.ccw_mobile.utils.CommentImageUploader
 import com.samable.ccw_mobile.utils.CookieManager
 import com.samable.ccw_mobile.utils.EmojiPanelHelper
@@ -53,6 +57,9 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import kotlin.concurrent.thread
 import kotlin.math.abs
 
@@ -91,6 +98,13 @@ class HomepageActivity : BaseActivity() {
 
     /** 当前展示的用户 oid；为空表示查看自己的主页 */
     private var viewStudentOid: String? = null
+
+    /** 主页展示的徽章（仅佩戴中 adorned=true） */
+    private var homeBadges: List<ApprovalTagRelation> = emptyList()
+
+    /** 主页「加入时间 / 最近活跃日期」文案，未获取到时为 null */
+    private var joinDateText: String? = null
+    private var lastActiveDateText: String? = null
 
     /** 当前展示的背景图地址（用于「更多 → 保存背景图」），未加载到远程图时为空 */
     private var currentCoverUrl: String? = null
@@ -262,6 +276,12 @@ class HomepageActivity : BaseActivity() {
         return super.dispatchTouchEvent(ev)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // 从设置页返回时实时同步「隐藏用户勋章」开关
+        renderHomeBadges()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityHomepageBinding.inflate(layoutInflater)
@@ -311,6 +331,8 @@ class HomepageActivity : BaseActivity() {
             fetchProfile(viewStudentOid, cacheResult = false)
             fetchStudentDetail(viewStudentOid)
         }
+        // 徽章（佩戴中）按当前用户拉取
+        fetchStudentBadges(viewStudentOid)
 
         // 关注按钮：仅他人主页显示
         binding.btnFollow.visibility = if (viewStudentOid == null) View.GONE else View.VISIBLE
@@ -635,6 +657,14 @@ class HomepageActivity : BaseActivity() {
                             profile.commentCount?.let {
                                 binding.tvMessageCount.text = "共 $it 条留言"
                             }
+                            // 加入时间（按 studentCreatedDays 倒推日期）与最近活跃日期
+                            joinDateText = profile.studentCreatedDays
+                                ?.takeIf { it >= 0 }
+                                ?.let { formatJoinDate(it) }
+                            lastActiveDateText = profile.lastLoginAt
+                                ?.takeIf { it > 0 }
+                                ?.let { formatDate(it) }
+                            renderProfileMeta()
                         }
                     }
                 }
@@ -695,6 +725,116 @@ class HomepageActivity : BaseActivity() {
                 android.util.Log.e("Homepage", "加载用户详情失败：${e.message}")
             }
         }
+    }
+
+    /**
+     * POST /approval/list —— 拉取该用户已获得的全部徽章（adorned 区分是否佩戴）。
+     * 设置页「隐藏用户勋章」开启时不在主页显示。
+     */
+    private fun fetchStudentBadges(studentOid: String?) {
+        val oid = studentOid ?: (CookieManager.getStudentOid(this) ?: CookieManager.getUid(this))
+        if (oid.isNullOrEmpty()) return
+
+        thread {
+            try {
+                val url = "https://community-web.ccw.site/approval/list"
+                val jsonBody = """{"objectId": "$oid", "objectType": "STUDENT"}""".trimIndent()
+                val builder = Request.Builder()
+                    .url(url)
+                    .post(jsonBody.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .addHeader("Content-Type", "application/json")
+                CookieManager.getToken(this)?.let { builder.addHeader("Cookie", "token=$it") }
+
+                val response = client.newCall(builder.build()).execute()
+                val json = response.body?.string()
+                if (response.isSuccessful && json != null) {
+                    val list = gson.fromJson(json, ApprovalListResponse::class.java).body.orEmpty()
+                    val earned = list.filter { !it.approvalIconLink.isNullOrBlank() }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        homeBadges = earned
+                        renderHomeBadges()
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("Homepage", "加载用户勋章失败：${e.message}")
+            }
+        }
+    }
+
+    /** 渲染昵称下方的全部勋章：未佩戴（adorned=false）以 50% 透明度显示；设置隐藏或无勋章时隐藏整行 */
+    private fun renderHomeBadges() {
+        val container = binding.llBadges
+        container.removeAllViews()
+
+        val badges = if (SettingsManager.isUserBadgesHidden(this)) {
+            emptyList()
+        } else {
+            homeBadges.filter { !it.approvalIconLink.isNullOrBlank() }
+        }
+        if (badges.isEmpty()) {
+            binding.hsvHomeBadges.visibility = View.GONE
+            return
+        }
+        binding.hsvHomeBadges.visibility = View.VISIBLE
+
+        // 勋章高度与评论区昵称行一致（固定 18sp）
+        val badgeHeight = android.util.TypedValue.applyDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP,
+            18f,
+            resources.displayMetrics
+        ).toInt()
+        if (badgeHeight <= 0) return
+
+        val density = resources.displayMetrics.density
+        badges.forEach { rel ->
+            val url = rel.approvalIconLink?.takeIf { it.isNotBlank() } ?: return@forEach
+            val name = rel.approvalTagName?.takeIf { it.isNotBlank() }
+            val iv = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    badgeHeight
+                ).apply {
+                    marginEnd = (4 * density).toInt()
+                }
+                adjustViewBounds = true
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                // 未佩戴勋章：透明度 70%（alpha 0.3），比已佩戴的更淡
+                alpha = if (rel.adorned) 1f else 0.3f
+                contentDescription = name ?: "用户勋章"
+                setOnClickListener { v ->
+                    BadgeHelper.showBadgePreview(v, rel)
+                }
+            }
+            Glide.with(this)
+                .load(url)
+                .fitCenter()
+                .into(iv)
+            container.addView(iv)
+        }
+    }
+
+    /** 渲染「加入时间 / 最近活跃日期」一行，缺失时隐藏 */
+    private fun renderProfileMeta() {
+        val parts = mutableListOf<String>()
+        joinDateText?.let { parts.add("加入时间 $it") }
+        lastActiveDateText?.let { parts.add("最近活跃 $it") }
+        if (parts.isEmpty()) {
+            binding.tvProfileMeta.visibility = View.GONE
+        } else {
+            binding.tvProfileMeta.visibility = View.VISIBLE
+            binding.tvProfileMeta.text = parts.joinToString("  ·  ")
+        }
+    }
+
+    private fun formatDate(millis: Long): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(java.util.Date(millis))
+
+    /** studentCreatedDays（加入天数）倒推得到加入日期 */
+    private fun formatJoinDate(days: Int): String {
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.DAY_OF_YEAR, -days)
+        return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(cal.time)
     }
 
     // ===================== 作品列表 =====================

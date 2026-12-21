@@ -186,15 +186,44 @@
                     android:textSize="14sp"
                     android:visibility="gone" />
 
-                <!-- 昵称 -->
-                <TextView
-                    android:id="@+id/tv_nickname"
-                    android:layout_width="wrap_content"
+                <!-- 昵称：过长时整行左右滑动 -->
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="未登录"
-                    android:textColor="@color/text_primary"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
+
+                    <TextView
+                        android:id="@+id/tv_nickname"
+                        android:layout_width="wrap_content"
+                        android:layout_height="28sp"
+                        android:gravity="center_vertical"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="未登录"
+                        android:textColor="@color/text_primary"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+                </HorizontalScrollView>
+
+                <!-- 用户勋章（全部已获得；未佩戴 50% 透明度；受设置页「隐藏用户勋章」控制）；长按预览勋章名 -->
+                <HorizontalScrollView
+                    android:id="@+id/hsv_home_badges"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:overScrollMode="never"
+                    android:scrollbars="none"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:id="@+id/ll_badges"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
 
                 <!-- 签名 -->
                 <TextView
@@ -208,6 +237,19 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp"
                     android:lineSpacingExtra="2dp" />
+
+                <!-- 加入时间 / 最近活跃日期 -->
+                <TextView
+                    android:id="@+id/tv_profile_meta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:visibility="gone"
+                    tools:text="加入时间 2026-11-09 · 最近活跃 2026-12-19"
+                    tools:visibility="visible" />
 
                 <!-- ====== 统计数据 ====== -->
                 <LinearLayout

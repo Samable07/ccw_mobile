@@ -687,11 +687,27 @@ class SearchActivity : BaseActivity() {
         SiteLinkRouter.openOrBrowser(this, mentalHelpUrl)
     }
 
+    /** 粘贴支持链接并已跳转时，跳过本次搜索词触发的重新加载 */
+    private var skipReloadAfterPasteJump = false
+
     private fun setupSearchListener() {
         searchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                // 粘贴会一次性插入多个字符（逐字输入每次只有 1 个）：
+                // 若粘贴内容含可解析的站内链接，直接跳对应原生页，不当作搜索词
+                if (count > 1) {
+                    val inserted = s?.subSequence(start, start + count)?.toString()
+                    if (!inserted.isNullOrBlank() && SiteLinkRouter.handleText(this@SearchActivity, inserted)) {
+                        skipReloadAfterPasteJump = true
+                    }
+                }
+            }
             override fun afterTextChanged(s: Editable?) {
+                if (skipReloadAfterPasteJump) {
+                    skipReloadAfterPasteJump = false
+                    return
+                }
                 currentKeyword = s.toString().trim()
                 updateMentalHealthCardVisibility()
                 // 关键词变化：当前栏目先回顶，再重置并重新加载（其它栏目按需在切到时加载）

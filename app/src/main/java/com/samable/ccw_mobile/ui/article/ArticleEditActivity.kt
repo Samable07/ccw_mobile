@@ -2095,9 +2095,8 @@ class ArticleEditActivity : BaseActivity() {
         }
         val (gapTop, gapBottom) = ArticleCards.cardGaps(this)
         // 普通作品卡片（卡片类型）缩窄居中（与详情页一致）；最小 / 大卡片 / 用户卡片占满整行
-        val fraction = if (ref.kind == ArticleCards.WORK && !ArticleCards.isLargeType(ref.type) &&
-            ref.type != ArticleCards.TYPE_TEXT_LINK
-        ) {
+        // 普通作品卡片缩窄居中（与详情页一致）；大卡片 / 用户卡片占满整行
+        val fraction = if (ref.kind == ArticleCards.WORK && !ArticleCards.isLargeType(ref.type)) {
             ArticleCards.NORMAL_CARD_WIDTH_FRACTION
         } else 1f
         return ArticleCardSpan(ref, view, widthPx, gapTop, gapBottom, null, fraction)

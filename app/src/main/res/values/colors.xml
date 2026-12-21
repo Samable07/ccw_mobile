@@ -118,6 +118,8 @@
     <color name="accent_blue">#0284C7</color>
     <color name="accent_purple">#7C3AED</color>
     <color name="accent_orange">#D97706</color>
+    <!-- 拓展评分 3~4 分的警示黄 -->
+    <color name="ext_risk_yellow">#EAB308</color>
     <!-- 危险操作（删除卡片等�?-->
     <color name="accent_danger">#D93F3F</color>
 

@@ -99,7 +99,8 @@ object MarkdownRenderer {
         targetTv,
         clickable = false,
         onImageClick = onImageClick,
-        linkCards = linkCards
+        linkCards = linkCards,
+        commentLinks = true
     )
 
     /** markdown 图片：`![alt](url)`（url 不含空白与括号，与 [markdownToHtml] 一致） */
@@ -153,6 +154,8 @@ object MarkdownRenderer {
      * @param onCardClick 作品/用户卡片点击回调（参数为 kind: "w"/"u" 与 oid）；
      *                    传入后卡片整块可点击跳转（详情页用；编辑器卡片另走坐标反查进入编辑）
      * @param linkCards 是否把站内卡片链接（作品/文章/用户）渲染为通栏卡片（见 [LinkCards]）
+     * @param commentLinks 评论区模式：纯文本 URL 统一交给 [LinkCards.applyComment]——仅当 [linkCards]
+     *                    为 true（主评论）且命中站内规则时成卡片，其余显示为可点击下划线链接
      * @param standaloneLinkCards 是否把**独占一整行**的链接（任意网址）也渲染成通栏链接卡片，
      *                            与文章编辑页的实时预览保持一致；仅文章正文传 true，评论保持 false
      * @param linkFilter 链接白名单：仅在返回 true 时保留可点击链接，返回 false 的链接退化为纯文本
@@ -167,6 +170,7 @@ object MarkdownRenderer {
         onVideoClick: ((String, String, () -> RectF?) -> Unit)? = null,
         onCardClick: ((kind: String, oid: String) -> Unit)? = null,
         linkCards: Boolean = false,
+        commentLinks: Boolean = false,
         standaloneLinkCards: Boolean = false,
         linkFilter: ((String) -> Boolean)? = null
     ): Spanned {
@@ -198,7 +202,10 @@ object MarkdownRenderer {
         applyEmojis(builder, targetTv)
         // 站内卡片链接：先于 replaceLinks 摘掉命中规则的 URLSpan，替换为通栏卡片；
         // standaloneLinkCards 时独占一行的普通链接也卡片化（与编辑页实时预览一致）
-        if (linkCards || standaloneLinkCards) {
+        if (commentLinks) {
+            // 评论区：主评论（linkCards=true）站内链接成卡片，回复/非站内链接显示为下划线可点击链接
+            LinkCards.applyComment(builder, targetTv, allowCards = linkCards)
+        } else if (linkCards || standaloneLinkCards) {
             LinkCards.apply(builder, targetTv, cardifyStandalone = standaloneLinkCards)
         }
         if (onLinkClick != null) replaceLinks(builder, onLinkClick, linkFilter)
@@ -209,7 +216,7 @@ object MarkdownRenderer {
         }
         // 包含代码块时也要挂自定义 MovementMethod（复制按钮需要接管触摸）
         val hasCodeBlock = builder.getSpans(0, builder.length, CodeBlockSpan::class.java).isNotEmpty()
-        if (onImageClick != null || onLinkClick != null || onVideoClick != null || hasCodeBlock || linkCards || standaloneLinkCards) {
+        if (onImageClick != null || onLinkClick != null || onVideoClick != null || hasCodeBlock || linkCards || commentLinks || standaloneLinkCards) {
             targetTv.movementMethod = TapMovementMethod(onImageClick)
         }
         // 正文表情：长按浮出「分类名_表情名」气泡（触摸监听整体接管，避免抬手时又触发条目点击）
@@ -349,8 +356,8 @@ object MarkdownRenderer {
                 gapTop,
                 gapBottom,
                 contentWidthProvider(tv),
-                // 普通作品卡片（卡片类型）缩窄；最小（通栏链接小卡）/ 大卡片 / 用户卡片占满整行
-                if (kind == "w" && !ArticleCards.isLargeType(type) && type != ArticleCards.TYPE_TEXT_LINK) {
+                // 普通作品卡片缩窄；大卡片 / 用户卡片占满整行（普通卡片含最小类型，统一同一套样式）
+                if (kind == "w" && !ArticleCards.isLargeType(type)) {
                     ArticleCards.NORMAL_CARD_WIDTH_FRACTION
                 } else 1f
             ),
@@ -647,6 +654,12 @@ object MarkdownRenderer {
         return block
     }
 
+    /**
+     * 已有的 HTML 标签（`<img src="…">`、`<a href="…">`、`<h1>` 等），markdown 转换前先整段摘出、
+     * 转换完再原样还原，避免下面的 markdown 规则改写标签内部。
+     */
+    private val HTML_TAG_REGEX = Regex("<[a-zA-Z/!][^<>]*>")
+
     fun markdownToHtml(text: String): String {
         // 站内表情写作「(分类名_表情名)」，其中的下划线会被下面的 `_斜体_` 规则误吃：
         // 一段文本里出现两个及以上表情时，两个表情的下划线会两两配对成斜体，
@@ -657,12 +670,23 @@ object MarkdownRenderer {
         val urls = mutableListOf<String>()
         html = html.replace(Regex("!\\[([^\\[\\]]*)]\\(([^()\\s]+)\\)")) { m -> urls.add(m.groupValues[2]); "<img src=\"\\u0000IMG${urls.lastIndex}\\u0000\" alt=\"${m.groupValues[1]}\"/>" }
         html = html.replace(Regex("\\[([^\\[\\]]+)]\\(([^()\\s]+)\\)")) { m -> urls.add(m.groupValues[2]); "<a href=\"\\u0000IMG${urls.lastIndex}\\u0000\">${m.groupValues[1]}</a>" }
+        // 已有 HTML 标签整段摘出（占位符），不许下面的 markdown 规则改写标签内部：
+        // 1) URL 里成对的 `_`（典型：m.ccw.site/user_projects_assets/…）会被 `_斜体_` 规则塞进 <i>，
+        //    src 变成非法地址 → 图片加载失败，作品简介 / 操作说明里的图整张显示不出来；
+        // 2) 标签内部的换行会被 `\n → <br/>` 规则劈开，标签直接失效。
+        val tags = mutableListOf<String>()
+        html = HTML_TAG_REGEX.replace(html) { m ->
+            tags.add(m.value)
+            "\u0002T${tags.lastIndex}\u0002"
+        }
         html = html.replace(Regex("```([\\s\\S]*?)```")) { "<pre>${it.groupValues[1].trim()}</pre>" }
         html = html.replace(Regex("(?m)^(#{1,6})\\s+(.+)$")) { "<h${it.groupValues[1].length}>${it.groupValues[2]}</h${it.groupValues[1].length}>" }
         html = html.replace(Regex("\\*\\*(.+?)\\*\\*"), "<b>$1</b>").replace(Regex("__(.+?)__"), "<b>$1</b>")
         html = html.replace(Regex("(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)"), "<i>$1</i>").replace(Regex("(?<!_)_([^_\\n]+)_(?!_)"), "<i>$1</i>")
         html = html.replace(Regex("`([^`\\n]+)`"), "<code>$1</code>").replace(Regex("(?m)^>\\s?(.+)$")) { "<div class=\"quote\">${it.groupValues[1]}</div>" }
         html = html.replace(Regex("(?m)^[-*+]\\s+(.+)$"), "• $1").replace("\n", "<br/>")
+        // 先还原标签、再还原 URL：标签的 src/href 里放的就是 URL 占位符
+        tags.forEachIndexed { i, tag -> html = html.replace("\u0002T$i\u0002", tag) }
         urls.forEachIndexed { i, url -> html = html.replace("\\u0000IMG$i\\u0000", url) }
         return restoreEmojiTokens(html, emojiTokens)
     }

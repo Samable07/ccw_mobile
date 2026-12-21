@@ -161,73 +161,101 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/tv_author"
-                    android:layout_width="wrap_content"
+                <!-- 第一行：作者头像 + 昵称（昵称过长时省略，避免挤掉下方信息） -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp"
-                    tools:ignore="HardcodedText" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <ImageView
-                    android:id="@+id/iv_icon_date"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="14dp"
-                    android:alpha="0.8"
-                    android:src="@drawable/ic_calendar"
-                    android:contentDescription="发布日期"
-                    tools:ignore="ContentDescription" />
+                    <ImageView
+                        android:id="@+id/iv_author_avatar"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginEnd="7dp"
+                        android:contentDescription="作者头像"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/bg_avatar_placeholder"
+                        tools:ignore="ContentDescription" />
 
-                <TextView
-                    android:id="@+id/tv_date"
-                    android:layout_width="wrap_content"
+                    <TextView
+                        android:id="@+id/tv_author"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="15sp"
+                        tools:ignore="HardcodedText" />
+                </LinearLayout>
+
+                <!-- 第二行：发布时间 / 浏览量 / 评论数，与作者行错开 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
-                    tools:ignore="HardcodedText" />
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <ImageView
-                    android:id="@+id/iv_icon_views"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="16dp"
-                    android:alpha="0.8"
-                    android:src="@drawable/ic_eye"
-                    android:contentDescription="浏览量"
-                    tools:ignore="ContentDescription" />
+                    <ImageView
+                        android:id="@+id/iv_icon_date"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:alpha="0.8"
+                        android:src="@drawable/ic_calendar"
+                        android:contentDescription="发布日期"
+                        tools:ignore="ContentDescription" />
 
-                <TextView
-                    android:id="@+id/tv_views"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
-                    tools:ignore="HardcodedText" />
+                    <TextView
+                        android:id="@+id/tv_date"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        tools:ignore="HardcodedText" />
 
-                <ImageView
-                    android:id="@+id/iv_icon_comments"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="16dp"
-                    android:alpha="0.8"
-                    android:src="@drawable/ic_comment"
-                    android:contentDescription="评论数"
-                    tools:ignore="ContentDescription" />
+                    <ImageView
+                        android:id="@+id/iv_icon_views"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:layout_marginStart="16dp"
+                        android:alpha="0.8"
+                        android:src="@drawable/ic_eye"
+                        android:contentDescription="浏览量"
+                        tools:ignore="ContentDescription" />
 
-                <TextView
-                    android:id="@+id/tv_comments"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
-                    tools:ignore="HardcodedText" />
+                    <TextView
+                        android:id="@+id/tv_views"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        tools:ignore="HardcodedText" />
+
+                    <ImageView
+                        android:id="@+id/iv_icon_comments"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:layout_marginStart="16dp"
+                        android:alpha="0.8"
+                        android:src="@drawable/ic_comment"
+                        android:contentDescription="评论数"
+                        tools:ignore="ContentDescription" />
+
+                    <TextView
+                        android:id="@+id/tv_comments"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        tools:ignore="HardcodedText" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>
@@ -463,7 +491,7 @@
                     </FrameLayout>
                 </LinearLayout>
 
-                <!-- 正文：Draft.js/纯文本渲染出的富文本 -->
+                <!-- 正文：Draft.js/纯文本渲染出的富文本；长按允许选取文字复制 -->
                 <TextView
                     android:id="@+id/tv_body"
                     android:layout_width="match_parent"
@@ -472,6 +500,7 @@
                     android:paddingBottom="32dp"
                     android:lineSpacingExtra="5dp"
                     android:textColor="@color/text_primary"
+                    android:textIsSelectable="true"
                     android:textSize="17sp" />
 
                 <!--

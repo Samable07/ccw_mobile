@@ -17,8 +17,8 @@ android {
         applicationId = "com.samable.ccw_mobile"
         minSdk = 24
         targetSdk = 36
-        versionCode = 30
-        versionName = "0.8.3"// wait
+        versionCode = 32
+        versionName = "0.8.5"// wait
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

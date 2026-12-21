@@ -192,7 +192,7 @@
     var info = infoOf(ref) || {};
     var type = str(ref.type).toUpperCase();
     var title = str(info.title) || ref.label || '作品';
-    if (type === 'TEXT_LINK') return linkCardHtml('作品', title, 'file');
+    // 最小类型（TEXT_LINK）同样按普通作品卡片渲染，与详情页 / 列表作品卡保持一致
 
     var large = type === 'STAGE_CARD' || type === 'TUTORIAL_EXAMPLE';
     var cover = str(info.cover);

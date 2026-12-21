@@ -2,6 +2,7 @@ package com.samable.ccw_mobile.ui.creation
 
 import android.annotation.SuppressLint
 import android.app.Presentation
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
@@ -74,6 +75,7 @@ import com.samable.ccw_mobile.modeck.ui.ModeckStickView
 import com.samable.ccw_mobile.utils.SettingsManager
 import com.samable.ccw_mobile.utils.CookieManager as AppCookieManager
 import com.samable.ccw_mobile.utils.PlaytimeManager
+import com.bumptech.glide.Glide
 import com.google.gson.Gson
 import com.samable.ccw_mobile.model.CreationReleasePageResponse
 import okhttp3.MediaType.Companion.toMediaType
@@ -151,7 +153,9 @@ class CreationPlayActivity : BaseActivity() {
     //    选中后用 Presentation 直接把 WebView 帧画到电视，延迟低；
     // ② DLNA（局域网 MediaRenderer）：SSDP 搜索，引擎硬编 H264 TS 推流，覆盖国产电视。
     // 两条通道发现到谁就显示谁，手机端均以遮罩盖住 WebView（其仍在渲染、照常处理输入）。
-    private val castEngine by lazy { ModeckCastEngine { canvas -> drawGameInto(canvas) } }
+    // 投屏引擎按需创建、断开即置空：引擎构造时就带一块 1280x720 的像素缓冲（约 3.7MB），
+    // 之前用 by lazy 后 stopCasting/onDestroy 也会初始化它并常驻到页面销毁，纯属浪费内存
+    private var castEngine: ModeckCastEngine? = null
     private lateinit var castCover: View
     private var castRenderer: DlnaRenderer? = null
 
@@ -198,6 +202,10 @@ class CreationPlayActivity : BaseActivity() {
     private val docCheckHandler = Handler(Looper.getMainLooper())
     private var docCheckTask: Runnable? = null
 
+    // 渲染进程被系统回收（OOM）的时间戳：短时间连续多次说明作品体量超出本机余量，
+    // 停止自动重建，避免「重建 → 再被回收」的空转持续占用内存
+    private val rendererDeathTimes = ArrayDeque<Long>()
+
     // Cookie 刷新的批次号：异步清除还没回来时又发起新一轮刷新，旧回调要作废
     private var cookieRefreshToken = 0
 
@@ -236,6 +244,14 @@ class CreationPlayActivity : BaseActivity() {
         // Cookie 清除的超时兜底：个别 ROM 不回调时不能把页面卡死
         private const val COOKIE_CLEAR_TIMEOUT_MS = 1_500L
 
+        // 渲染进程被回收后的自动重建限频：60 秒窗口内最多死亡 3 次，第 4 次直接放弃并退出，
+        // 不再让超大作品无限「重建 → 再被回收」
+        private const val RENDERER_DEATH_WINDOW_MS = 60_000L
+        private const val RENDERER_DEATH_MAX_IN_WINDOW = 3
+
+        // 新渲染进程起跑前稍等片刻，让系统先回收旧渲染进程占用的内存
+        private const val RENDERER_REBUILD_DELAY_MS = 300L
+
         // 探针三态：ok=已渲染 / empty=确认空文档 / hijack=文档根被顶掉 / pending=还看不出来。
         // 附带诊断信息：readyState | body.children.length | documentElement.innerHTML 长度 |
         // documentElement.tagName | location.href
@@ -258,6 +274,11 @@ class CreationPlayActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         enterImmersiveMode()
         setContentView(R.layout.activity_creation_play)
+
+        // 试玩页是重 WebView 负载（渲染进程内存主要耗在作品本身）：进页第一件事先把
+        // 前序页面（首页/详情）留在 Glide 内存缓存与 Bitmap 池里的图片让出去，
+        // 把应用进程压到最低，尽量给 WebView 渲染进程多留一点余量
+        releaseImageCaches()
 
         initViews()
         isWebViewInitialized = true
@@ -1383,15 +1404,20 @@ class CreationPlayActivity : BaseActivity() {
 
     /** 启动本机推流服务并把地址下发给电视；任一步失败都回收资源 */
     private fun startDlnaCast(renderer: DlnaRenderer) {
-        val url = castEngine.start()
+        val engine = castEngine ?: ModeckCastEngine { canvas -> drawGameInto(canvas) }
+            .also { castEngine = it }
+        val url = engine.start()
         if (url == null) {
+            engine.stop()
+            castEngine = null
             Toast.makeText(this, R.string.cast_failed, Toast.LENGTH_SHORT).show()
             return
         }
         val ok = DlnaController.castTo(renderer.controlUrl, url, "MoDeck")
         if (!ok) {
             Toast.makeText(this, R.string.cast_failed, Toast.LENGTH_SHORT).show()
-            castEngine.stop()
+            engine.stop()
+            castEngine = null
             return
         }
         castRenderer = renderer
@@ -1486,7 +1512,10 @@ class CreationPlayActivity : BaseActivity() {
             Thread { DlnaController.stop(renderer.controlUrl) }.start()
         }
         castRenderer = null
-        castEngine.stop()
+        castEngine?.stop()
+        castEngine = null
+        // 采集泵已停：顺手回收 720p 帧缓冲（约 3.6MB），下次投屏按需重建
+        recycleCastBitmap()
         if (castActive) {
             castActive = false
             castCover.visibility = View.GONE
@@ -1569,6 +1598,46 @@ class CreationPlayActivity : BaseActivity() {
         super.onStop()
     }
 
+    /**
+     * 系统内存吃紧时主动让出本页持有的非必需内存：
+     * ① Glide 内存缓存 / Bitmap 池默认只在 UI_HIDDEN 及以上才自动裁剪，前台游玩中收到
+     *    RUNNING_LOW 就先清空，别等系统对 WebView 渲染进程下手；
+     * ② CRITICAL 时再清 WebView 的 RAM 资源缓存（动不到磁盘缓存，不会让下次加载变慢）；
+     * ③ 未投屏时回收投屏采集帧缓冲。
+     */
+    @Suppress("DEPRECATION") // TRIM_MEMORY_RUNNING_* 在新 SDK 标废弃，但仍是前台内存告急的唯一信号
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            releaseImageCaches()
+        }
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            if (isWebViewInitialized) {
+                try {
+                    webView.clearCache(false)
+                } catch (e: Exception) {
+                    Log.d("CreationPlay", "webView.clearCache failed: $e")
+                }
+            }
+            if (!castActive) { recycleCastBitmap() }
+        }
+    }
+
+    /** 释放应用侧图片内存缓存与 Bitmap 池（Glide 要求主线程调用） */
+    private fun releaseImageCaches() {
+        try {
+            Glide.get(applicationContext).clearMemory()
+        } catch (e: Throwable) {
+            Log.d("CreationPlay", "clear Glide memory failed: $e")
+        }
+    }
+
+    /** 回收投屏采集用的帧缓冲；仅在采集泵已停（未投屏）时调用 */
+    private fun recycleCastBitmap() {
+        castBitmap?.recycle()
+        castBitmap = null
+    }
+
     override fun onResume() {
         super.onResume()
         if (isWebViewInitialized) {
@@ -1594,6 +1663,8 @@ class CreationPlayActivity : BaseActivity() {
         // 主文档探针/重载在页面销毁后不得再跑（它们会碰已 destroy 的 WebView）
         docCheckTask?.let { docCheckHandler.removeCallbacks(it) }
         docCheckHandler.removeCallbacksAndMessages(null)
+        playtimeTickHandler.removeCallbacksAndMessages(null)
+        castFrameHandler.removeCallbacksAndMessages(null)
         cookieRefreshToken++
         stopCasting()
         mediaRouter.removeCallback(castRouteCallback)
@@ -1601,6 +1672,10 @@ class CreationPlayActivity : BaseActivity() {
             controller?.releaseAll()
             hideCustomView()
             webView.removeJavascriptInterface(WebViewInjector.BRIDGE_NAME)
+            // 停止加载并清空历史，再从视图树摘除并销毁：确保媒体/网络请求和渲染资源
+            // 立刻停止、彻底释放（只 destroy 不 stopLoading 时正在进行的请求可能拖尾）
+            webView.stopLoading()
+            webView.clearHistory()
             // 先从视图树摘除再销毁，避免 "destroy called while still attached" 警告
             (webView.parent as? ViewGroup)?.removeView(webView)
             webView.destroy()
@@ -1859,6 +1934,13 @@ class CreationPlayActivity : BaseActivity() {
         settings.mediaPlaybackRequiresUserGesture = false
         settings.cacheMode = WebSettings.LOAD_DEFAULT
 
+        // 试玩不需要 WebView 自身的缩放/过度滚动：关掉后少了缩放层与边缘光晕绘制，
+        // 也避免误触发缩放打乱作品输入坐标
+        settings.setSupportZoom(false)
+        settings.builtInZoomControls = false
+        settings.displayZoomControls = false
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
+
         // 移除 wv 标识，伪装成普通浏览器
         var ua = WebSettings.getDefaultUserAgent(this)
         ua = ua.replace(Regex("[;\\s(]wv[;)\\s]?"), "")
@@ -2050,6 +2132,21 @@ class CreationPlayActivity : BaseActivity() {
      */
     private fun rebuildWebView() {
         if (!isWebViewInitialized || isDestroyed || isFinishing) { return }
+        // 限频：短时间连续换渲染进程说明作品体量已超出本机可用内存，再重建只会继续被回收。
+        // 直接退出比无限「重建 → 再被回收」更省内存，也避免用户一直卡在反复重载里
+        val now = System.currentTimeMillis()
+        while (rendererDeathTimes.isNotEmpty() &&
+            now - rendererDeathTimes.first() > RENDERER_DEATH_WINDOW_MS
+        ) {
+            rendererDeathTimes.removeFirst()
+        }
+        rendererDeathTimes.addLast(now)
+        if (rendererDeathTimes.size > RENDERER_DEATH_MAX_IN_WINDOW) {
+            Log.e("CreationPlay", "renderer killed ${rendererDeathTimes.size} times in window — giving up")
+            Toast.makeText(this, R.string.play_renderer_oom_giveup, Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
         // 旧 WebView 的探针作废，重建后重新计数（重载阶梯从头开始）
         docCheckTask?.let { docCheckHandler.removeCallbacks(it) }
         docCheckTask = null
@@ -2058,6 +2155,10 @@ class CreationPlayActivity : BaseActivity() {
         docFailureNotified = false
         Toast.makeText(this, R.string.play_renderer_recovered, Toast.LENGTH_LONG).show()
         controller?.releaseAll()
+        // 渲染进程刚被系统回收，重建前把应用侧能放的内存先放掉（图片缓存/Bitmap 池/投屏缓冲），
+        // 给新渲染进程腾余量，降低刚重建又被回收的概率
+        stopCasting()
+        releaseImageCaches()
         // 摘除全屏 custom view（渲染进程已死，不再向页面发 JS；hideCustomView 的
         // JS 通知对死亡渲染器无意义且可能在销毁后才执行，这里内联精简版）
         fullscreenView?.let { customView ->
@@ -2075,6 +2176,8 @@ class CreationPlayActivity : BaseActivity() {
         val lp = webView.layoutParams
         parent?.removeView(webView)
         webView.removeJavascriptInterface(WebViewInjector.BRIDGE_NAME)
+        webView.stopLoading()
+        webView.clearHistory()
         webView.destroy()
         if (parent == null || index < 0) {
             Log.e("CreationPlay", "webview parent missing — cannot rebuild")
@@ -2095,7 +2198,12 @@ class CreationPlayActivity : BaseActivity() {
             finish()
             return
         }
-        webView.loadUrl("https://www.ccw.site/player/$oid")
+        // 稍等片刻再发起加载：给系统一点时间回收刚死掉的渲染进程占用的内存，
+        // 避免新渲染进程在内存尚未回落时立刻起跑又被回收
+        webView.postDelayed({
+            if (!isWebViewInitialized || isDestroyed || isFinishing) { return@postDelayed }
+            webView.loadUrl("https://www.ccw.site/player/$oid")
+        }, RENDERER_REBUILD_DELAY_MS)
     }
 
     /**

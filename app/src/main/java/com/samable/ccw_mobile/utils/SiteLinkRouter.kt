@@ -1,6 +1,7 @@
 package com.samable.ccw_mobile.utils
 
 import android.app.Activity
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -20,6 +21,7 @@ import com.samable.ccw_mobile.ui.search.SearchActivity
  * 支持的规则：
  * - learn.ccw.site/article/{oid}  → 文章详情
  * - learn.ccw.site/article/{slug}/{oid}  → 文章详情（使用末尾 oid）
+ * - learn.ccw.site/post/{slug}、learn.ccw.site/article/story/{slug}  → 文章详情（同上，按 article 处理）
  * - learn.ccw.site/home           → 文章栏目（MainActivity tab）
  * - www.ccw.site/student/{oid}    → 用户主页
  * - www.ccw.site/detail/{oid}     → 作品详情
@@ -30,6 +32,21 @@ import com.samable.ccw_mobile.ui.search.SearchActivity
  * - www.ccw.site/                 → 首页栏目（MainActivity tab）
  */
 object SiteLinkRouter {
+
+    /**
+     * learn 域下按文章处理的首段路径。
+     * article/story/{slug} 属于 article 的三段形态，由末尾取 oid 的规则覆盖，无需单独列别名。
+     */
+    private val ARTICLE_PATHS = setOf("article", "post")
+
+    /** 剪贴板可能是一段带链接的文字：从任意文本中提取 http(s) URL */
+    private val TEXT_URL_REGEX = Regex("""https?://[^\s<>"'\uFFFC]+""", RegexOption.IGNORE_CASE)
+
+    /** URL 尾部常见正文标点（链接本身不会以这些字符结尾） */
+    private val TRAILING_PUNCT = ".,;:!?、。，！？）】》\"'"
+
+    /** 已跳转过的剪贴板内容：同一段文字回到主界面时不重复跳转 */
+    private var lastHandledClipboardText: String? = null
 
     /**
      * 系统通知正文里允许超链接跳转的站内链接子集：
@@ -97,6 +114,44 @@ object SiteLinkRouter {
         }
     }
 
+    /**
+     * 从任意文本中找出一条站内可解析链接并直接跳到对应原生页（作品/用户/文章等）。
+     * 文本不一定是纯链接（可带前后文字/标点）；站外链接不处理。命中返回 true。
+     */
+    fun handleText(context: Context, text: String?): Boolean {
+        if (text.isNullOrBlank()) return false
+        for (match in TEXT_URL_REGEX.findAll(text)) {
+            var candidate = match.value
+            while (candidate.isNotBlank()) {
+                if (resolve(candidate) != null && handle(context, candidate)) return true
+                if (candidate.last() !in TRAILING_PUNCT) break
+                candidate = candidate.dropLast(1)
+            }
+        }
+        return false
+    }
+
+    /**
+     * 读取剪贴板：内容里只要包含一条站内支持的链接，就直接跳到对应原生页（作品/用户/文章等）。
+     * 站外链接不处理；命中后记住该段文本，避免每次回到主界面都重复跳转。
+     */
+    fun handleClipboard(context: Context): Boolean {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            ?: return false
+        val text = try {
+            clipboard.primaryClip?.takeIf { it.itemCount > 0 }
+                ?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
+        } catch (_: Exception) {
+            null
+        }
+        if (text.isNullOrBlank() || text == lastHandledClipboardText) return false
+        if (handleText(context, text)) {
+            lastHandledClipboardText = text
+            return true
+        }
+        return false
+    }
+
     private sealed interface Route {
         data class Article(val oid: String) : Route
         data class Homepage(val oid: String) : Route
@@ -124,7 +179,7 @@ object SiteLinkRouter {
         val segments = uri.pathSegments.orEmpty().filter { it.isNotBlank() }
         val first = segments.firstOrNull().orEmpty()
         val second = segments.getOrNull(1).orEmpty()
-        val articleOid = if (first == "article" && segments.size >= 3) {
+        val articleOid = if (first in ARTICLE_PATHS && segments.size >= 3) {
             segments.last()
         } else {
             second
@@ -132,7 +187,7 @@ object SiteLinkRouter {
 
         return when {
             payloadHost(host) == "learn" -> when {
-                first == "article" && articleOid.isNotBlank() -> Route.Article(articleOid)
+                first in ARTICLE_PATHS && articleOid.isNotBlank() -> Route.Article(articleOid)
                 first == "home" -> Route.Tab(MainActivity.TAB_ARTICLE)
                 else -> null
             }

@@ -26,7 +26,7 @@
     <string name="settings_hide_featured_icon">隐藏精选图标</string>
     <string name="settings_hide_featured_icon_desc">作品与文章卡片不再显示精选角标</string>
     <string name="settings_hide_user_badges">隐藏用户勋章</string>
-    <string name="settings_hide_user_badges_desc">评论区不再显示用户勋章</string>
+    <string name="settings_hide_user_badges_desc">评论区和用户主页不再显示用户勋章</string>
     <string name="settings_show_playtime">显示游玩时长</string>
     <string name="settings_show_playtime_desc">作品详情页展示游玩时长</string>
     <string name="settings_back_to_top">回到顶部按钮</string>
@@ -43,6 +43,7 @@
     <string name="play_controls_visible">隐藏试玩页按钮</string>
     <string name="play_controls_hidden">显示试玩页按钮</string>
     <string name="play_renderer_recovered">系统内存不足，作品已自动重新加载</string>
+    <string name="play_renderer_oom_giveup">作品所需内存超出设备可用内存，无法继续运行</string>
     <string name="settings_modeck_orientation">MoDeck 默认方向</string>
     <string name="modeck_orientation_pro">Pro（横版）</string>
     <string name="modeck_orientation_arcade">Arcade（竖版）</string>
@@ -319,6 +320,7 @@
     <string name="image_retry">点击重试</string>
     <string name="image_share_failed">图片分享失败</string>
     <string name="link_copied">链接已复制</string>
+    <string name="comment_copied">评论已复制</string>
     <string name="share">分享</string>
 
     <!-- 应用内更新 -->
@@ -564,4 +566,5 @@
     <string name="cc_other_income">其他收入</string>
     <string name="cc_growth_up">▲ %1$s</string>
     <string name="cc_growth_down">▼ %1$s</string>
+    <string name="badge_preview_icon_desc">勋章图标</string>
 </resources>

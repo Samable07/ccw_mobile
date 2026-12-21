@@ -12,17 +12,18 @@
         android:orientation="horizontal">
 
         <FrameLayout
-            android:layout_width="36dp"
-            android:layout_height="36dp">
+            android:layout_width="44dp"
+            android:layout_height="44dp">
 
             <ImageView
                 android:id="@+id/iv_comment_avatar"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center"
                 android:background="@drawable/bg_circle_card"
                 android:scaleType="centerCrop" />
 
-            <!-- 头像框（commenter.virtualValue，有则叠加显示） -->
+            <!-- 头像框（commenter.virtualValue，有则叠加显示）：比头像大一圈，与主页/用户卡的头像框比例一致 -->
             <ImageView
                 android:id="@+id/iv_comment_frame"
                 android:layout_width="match_parent"
@@ -55,7 +56,9 @@
                     <TextView
                         android:id="@+id/tv_comment_name"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="18sp"
+                        android:gravity="center_vertical"
+                        android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/text_primary"
                         android:textSize="13sp"
@@ -147,12 +150,12 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 回复容器 -->
+    <!-- 回复容器（与正文列对齐：44dp 头像框 + 10dp 间距） -->
     <LinearLayout
         android:id="@+id/ll_replies"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="46dp"
+        android:layout_marginStart="54dp"
         android:layout_marginTop="4dp"
         android:orientation="vertical" />
 
@@ -160,7 +163,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="46dp"
+        android:layout_marginStart="54dp"
         android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">

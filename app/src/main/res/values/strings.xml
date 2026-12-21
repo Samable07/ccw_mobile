@@ -7,7 +7,7 @@
     <string name="settings_hide_featured_icon">Hide featured icon</string>
     <string name="settings_hide_featured_icon_desc">Featured badges are hidden on work and article cards</string>
     <string name="settings_hide_user_badges">Hide user badges</string>
-    <string name="settings_hide_user_badges_desc">User badges are hidden in comment sections</string>
+    <string name="settings_hide_user_badges_desc">User badges are hidden in comments and user profiles</string>
     <string name="settings_show_playtime">Show playtime</string>
     <string name="settings_show_playtime_desc">Show playtime on the work detail page</string>
     <string name="settings_back_to_top">Back-to-top button</string>
@@ -24,6 +24,7 @@
     <string name="play_controls_visible">Show play controls</string>
     <string name="play_controls_hidden">Hide play controls</string>
     <string name="play_renderer_recovered">Low memory: the work has been reloaded</string>
+    <string name="play_renderer_oom_giveup">This work needs more memory than this device can provide</string>
     <string name="settings_modeck_orientation">MoDeck default orientation</string>
     <string name="modeck_orientation_pro">Pro (landscape)</string>
     <string name="modeck_orientation_arcade">Arcade (portrait)</string>
@@ -327,6 +328,7 @@
     <string name="image_saving">Saving…</string>
     <string name="image_loading_wait">Background is still loading, please try again shortly</string>
     <string name="link_copied">Link copied</string>
+    <string name="comment_copied">Comment copied</string>
     <string name="share">Share</string>
 
     <!-- 应用内更新 -->
@@ -572,4 +574,5 @@
     <string name="cc_other_income">Other income</string>
     <string name="cc_growth_up">▲ %1$s</string>
     <string name="cc_growth_down">▼ %1$s</string>
+    <string name="badge_preview_icon_desc">Badge icon</string>
 </resources>

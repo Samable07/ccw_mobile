@@ -26,6 +26,7 @@ import com.samable.ccw_mobile.R
 import com.samable.ccw_mobile.model.KcComment
 import com.samable.ccw_mobile.model.KcPost
 import com.samable.ccw_mobile.utils.KukeChatApi
+import com.samable.ccw_mobile.utils.TextCopyHelper
 import com.samable.ccw_mobile.utils.ThemePlaceholder
 import kotlin.concurrent.thread
 
@@ -243,6 +244,11 @@ class KukeChatCommentsSheet(
             holder.name.text = author?.displayName ?: "KukeChat 用户"
             holder.time.text = relativeTime(KukeChatApi.parseTime(comment.createdAt))
             holder.content.text = comment.content.orEmpty()
+            // 长按评论正文：复制该条评论全文
+            holder.content.setOnLongClickListener {
+                TextCopyHelper.copyComment(holder.content.context, comment.content)
+                true
+            }
         }
 
         private fun relativeTime(timestamp: Long): String {

@@ -101,8 +101,6 @@ object LinkCards {
      * 评论场景保持默认 false，不改变既有行为。
      */
     fun apply(builder: SpannableStringBuilder, tv: TextView, cardifyStandalone: Boolean = false) {
-        data class Hit(val start: Int, val end: Int, val url: String, val anchorText: String?)
-
         val hits = mutableListOf<Hit>()
         // 已被步骤 1 摘除 URLSpan 的区间：裸 URL 扫描需跳过，避免同一段文本重复替换
         val consumed = mutableListOf<Pair<Int, Int>>()
@@ -142,21 +140,74 @@ object LinkCards {
         val widthProvider = contentWidthProvider(tv)
         for (hit in hits.sortedByDescending { it.start }) {
             val match = resolve(hit.url)
-            // 卡片独占一行：前后若无换行则补 \n，避免卡片跟在正文右侧溢出（ReplacementSpan 内联时不自动换行）
-            val needLeadingNL = hit.start > 0 && builder[hit.start - 1] != '\n'
-            val needTrailingNL = hit.end < builder.length && builder[hit.end] != '\n'
-            val card = SpannableStringBuilder()
-            var pos = 0
-            if (needLeadingNL) { card.append('\n'); pos = 1 }
-            card.append("\uFFFC")
-            val kind = match?.kind ?: Kind.LINK
-            val span = LinkCardSpan(tv.context, kind, hit.url, hit.url, hit.anchorText, tv.paint.textSize, widthProvider)
-            card.setSpan(span, pos, pos + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            card.setSpan(CardClickSpan(hit.url), pos, pos + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            if (needTrailingNL) card.append('\n')
-            builder.replace(hit.start, hit.end, card)
-            // 通用链接没有详情接口，标题保持链接文本/URL 本身，不发请求
-            if (match != null) fetchTitle(match, span, tv)
+            replaceWithCard(builder, tv, hit, match, widthProvider)
+        }
+    }
+
+    /**
+     * 评论区专用链接处理（纯文本 URL）：
+     * - [allowCards] 为 true（主评论）、链接位于评论**开头**（前面只有空白）且命中站内作品/文章/用户链接
+     *   → 替换为通栏链接卡片（同 [apply]）；
+     * - 其余情况（楼中楼回复、链接出现在评论中间、非可识别链接）→ 保留原文本，仅加链接色下划线，
+     *   点击按 [SiteLinkRouter] 路由（站外/无法识别时由系统浏览器打开）。
+     */
+    fun applyComment(builder: SpannableStringBuilder, tv: TextView, allowCards: Boolean) {
+        val hits = mutableListOf<Hit>()
+        for (m in BARE_URL_REGEX.findAll(builder)) {
+            val url = trimTrailing(m.value)
+            if (url.isEmpty()) continue
+            // 评论不解析 markdown 链接语法，[文本](url) 按原文显示，URL 不做链接/卡片处理
+            if (m.range.first >= 2 && builder.substring(m.range.first - 2, m.range.first) == "](") continue
+            val start = m.range.first
+            val end = start + url.length
+            if (builder.getSpans(start, end, MarkdownRenderer.CodeBlockSpan::class.java).isNotEmpty()) continue
+            if (builder.getSpans(start, end, URLSpan::class.java).isNotEmpty()) continue
+            hits.add(Hit(start, end, url, null))
+        }
+        val widthProvider = contentWidthProvider(tv)
+        for (hit in hits.sortedByDescending { it.start }) {
+            val match = resolve(hit.url)
+            // 只有评论最开头的那条链接才卡片化；中间的链接退化为下划线超链接
+            val atCommentStart = hit.start == 0 || builder.substring(0, hit.start).isBlank()
+            if (allowCards && atCommentStart && match != null) {
+                replaceWithCard(builder, tv, hit, match, widthProvider)
+            } else {
+                builder.setSpan(CommentLinkSpan(hit.url), hit.start, hit.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+    }
+
+    private data class Hit(val start: Int, val end: Int, val url: String, val anchorText: String?)
+
+    /** 把命中区间替换为链接卡片（前后补换行使其独占一行，避免内联溢出） */
+    private fun replaceWithCard(
+        builder: SpannableStringBuilder,
+        tv: TextView,
+        hit: Hit,
+        match: Match?,
+        widthProvider: () -> Int
+    ) {
+        // 卡片独占一行：前后若无换行则补 \n，避免卡片跟在正文右侧溢出（ReplacementSpan 内联时不自动换行）
+        val needLeadingNL = hit.start > 0 && builder[hit.start - 1] != '\n'
+        val needTrailingNL = hit.end < builder.length && builder[hit.end] != '\n'
+        val card = SpannableStringBuilder()
+        var pos = 0
+        if (needLeadingNL) { card.append('\n'); pos = 1 }
+        card.append("\uFFFC")
+        val kind = match?.kind ?: Kind.LINK
+        val span = LinkCardSpan(tv.context, kind, hit.url, hit.url, hit.anchorText, tv.paint.textSize, widthProvider)
+        card.setSpan(span, pos, pos + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        card.setSpan(CardClickSpan(hit.url), pos, pos + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (needTrailingNL) card.append('\n')
+        builder.replace(hit.start, hit.end, card)
+        // 通用链接没有详情接口，标题保持链接文本/URL 本身，不发请求
+        if (match != null) fetchTitle(match, span, tv)
+    }
+
+    /** 评论普通链接：保留链接色 + 下划线外观，点击打开（站内路由，站外系统浏览器） */
+    private class CommentLinkSpan(private val url: String) : ClickableSpan() {
+        override fun onClick(widget: View) {
+            SiteLinkRouter.openOrBrowser(widget.context, url)
         }
     }
 

@@ -254,13 +254,12 @@
       '</div>';
   }
 
-  /* 作品卡片：普通卡 70% 宽居中（item_work_card），舞台/教程示例用大卡（item_work_card_large） */
+  /* 作品卡片：普通卡 70% 宽居中（item_work_card），舞台/教程示例用大卡（item_work_card_large）；
+     最小（TEXT_LINK）与普通作品卡片同款，不再使用文字链小卡样式。 */
   function workCardHtml(ref) {
     var info = infoOf(ref) || {};
     var type = str(ref.type).toUpperCase();
     var title = str(info.title) || ref.label || '作品';
-
-    if (type === 'TEXT_LINK') return linkCardHtml('w', ref.oid, '作品', title, 'file');
 
     var large = type === 'STAGE_CARD' || type === 'TUTORIAL_EXAMPLE';
     var cover = str(info.cover);

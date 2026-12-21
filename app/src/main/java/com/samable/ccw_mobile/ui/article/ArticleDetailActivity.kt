@@ -1542,6 +1542,16 @@ class ArticleDetailActivity : BaseActivity() {
             ?.takeIf { it.isNotBlank() }
             ?: fallback?.let { safeObject(it, "author")?.get("name")?.takeIf { el -> el.isJsonPrimitive }?.asString }
             ?: "匿名作者"
+        val authorAvatar = safeObject(primary, "author")?.get("avatar")?.takeIf { it.isJsonPrimitive }?.asString
+            ?.takeIf { it.isNotBlank() }
+            ?: fallback?.let { safeObject(it, "author")?.get("avatar")?.takeIf { el -> el.isJsonPrimitive }?.asString }
+                ?.takeIf { it.isNotBlank() }
+        val authorOid = safeObject(primary, "author")?.get("oid")?.takeIf { it.isJsonPrimitive }?.asString
+            ?.takeIf { it.isNotBlank() }
+            ?: fallback?.let { safeObject(it, "author")?.get("oid")?.takeIf { el -> el.isJsonPrimitive }?.asString }
+                ?.takeIf { it.isNotBlank() }
+            ?: safeString(primary.get("authorOid"))?.takeIf { it.isNotBlank() }
+            ?: safeString(fallback?.get("authorOid"))?.takeIf { it.isNotBlank() }
         val timeMillis = parseTimeMillis(
             primary.get("publishedAt") ?: primary.get("createdAt")
         ) ?: fallback?.let { parseTimeMillis(it.get("publishedAt") ?: it.get("createdAt")) } ?: 0L
@@ -1554,6 +1564,23 @@ class ArticleDetailActivity : BaseActivity() {
             ?: fallback?.let { safeInt(it.get("commentCount")) } ?: 0
 
         binding.tvAuthor.text = authorName
+        Glide.with(binding.ivAuthorAvatar)
+            .load(authorAvatar)
+            .placeholder(R.drawable.bg_avatar_placeholder)
+            .error(R.drawable.bg_avatar_placeholder)
+            .circleCrop()
+            .into(binding.ivAuthorAvatar)
+        // 点击作者头像 / 昵称 → 作者个人主页（无作者 oid 时不可点）
+        val openAuthorListener = authorOid?.let { oid ->
+            View.OnClickListener {
+                startActivity(
+                    Intent(this, HomepageActivity::class.java)
+                        .putExtra(HomepageActivity.KEY_STUDENT_OID, oid)
+                )
+            }
+        }
+        binding.tvAuthor.setOnClickListener(openAuthorListener)
+        binding.ivAuthorAvatar.setOnClickListener(openAuthorListener)
 
         if (date != null) {
             binding.tvDate.text = date

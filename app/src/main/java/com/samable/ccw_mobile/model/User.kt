@@ -95,6 +95,8 @@ data class StudentProfile(
     val studentOid: String?,
     val commentCount: Int? = null,
     val studentCreatedDays: Int? = null,
+    /** 最近一次登录/活跃时间（毫秒时间戳） */
+    val lastLoginAt: Long? = null,
     val extraInfo: ExtraInfo? = null,
     val memberArchive: MemberArchive?,
     val statistics: StudentStatistics?

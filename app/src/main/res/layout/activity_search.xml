@@ -53,6 +53,8 @@
         android:layout_marginEnd="16dp"
         android:background="@drawable/bg_search_bar"
         android:hint="@string/search_hint"
+        android:inputType="text"
+        android:maxLines="1"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
         android:drawablePadding="8dp"

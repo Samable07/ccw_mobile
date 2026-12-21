@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.samable.ccw_mobile.R
 import com.samable.ccw_mobile.utils.CoverThemeColor
+import com.samable.ccw_mobile.utils.TextCopyHelper
 
 /**
  * 墙裂推荐页大作品卡片适配器：
@@ -108,7 +109,16 @@ class FeaturedAdapter(
         holder.author.text = item.creation.student?.name ?: "未知作者"
 
         // 点击卡片展开/收起：显示评论人头像 + 昵称 + 评论完整内容
+        val fullComment = FeaturedWorksApi.fullCommentText(item.commentContent)
         val expanded = expandedIds.contains(item.commentId)
+        val copyFullComment = View.OnLongClickListener {
+            TextCopyHelper.copyComment(context, fullComment)
+            true
+        }
+        holder.itemView.setOnLongClickListener(copyFullComment)
+        holder.note.setOnLongClickListener(copyFullComment)
+        holder.noteAuthor.setOnLongClickListener(copyFullComment)
+        holder.commentFull.setOnLongClickListener(copyFullComment)
         if (expanded) {
             Glide.with(context)
                 .load(item.commenterAvatar)

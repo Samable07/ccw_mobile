@@ -273,8 +273,9 @@ object ArticleCards {
      *
      * [workType] 是作品卡片的展示类型：
      * - 舞台 / 教程示例 → 大卡片 `item_work_card_large`（与动态 / 精选页同款）；
-     * - 最小 → `item_article_link_card`（与评论区链接卡片同款：图标 + 作品 + 名称通栏小卡）；
-     * - 其余（卡片 / DEFAULT / 用户卡片）→ 普通卡片 `item_work_card` / `item_user_card`。
+     * - 其余（最小 / 卡片 / DEFAULT）→ 普通卡片样式 `item_work_card`（`item_article_link_card`
+     *   的布局与 `item_work_card` 完全一致，仅保留给最小类型引用）；
+     * - 用户卡片 → `item_user_card`。
      *
      * 卡片 View 不会挂到视图树上（它由 span 直接 draw 到 Canvas），所以：
      * - 点击由宿主处理（编辑页按坐标反查 span、详情页用 ClickableSpan），这里不设点击监听；
@@ -291,24 +292,18 @@ object ArticleCards {
         val normalized = normalizeType(info.kind, workType)
         val card = when {
             info.kind == USER -> LayoutInflater.from(context).inflate(R.layout.item_user_card, wrapper, false)
-            normalized == TYPE_TEXT_LINK -> {
-                // 最小：评论区链接卡片同款小卡，只显示作品名，不需要封面加载回调
-                LayoutInflater.from(context).inflate(R.layout.item_article_link_card, wrapper, false).also {
-                    it.findViewById<TextView>(R.id.tv_link_title).text =
-                        info.title.ifBlank { info.oid }
-                }
-            }
+            // 最小类型同样使用普通作品卡片样式（item_article_link_card 与 item_work_card 布局完全一致）
+            normalized == TYPE_TEXT_LINK -> LayoutInflater.from(context).inflate(R.layout.item_article_link_card, wrapper, false)
             isLargeType(normalized) -> LayoutInflater.from(context).inflate(R.layout.item_work_card_large, wrapper, false)
             else -> LayoutInflater.from(context).inflate(R.layout.item_work_card, wrapper, false)
         }
-        // 最小小卡没有图片，不需要 loader
+        // 所有作品卡片都需要图片加载器（封面 / 作者头像）
         val loader: SearchCardImageLoader =
             { view, url, placeholder, circle ->
                 loadImage(context, url.orEmpty(), view, placeholder, circle, onContentChanged)
             }
         if (info.kind == WORK) {
             when (normalized) {
-                TYPE_TEXT_LINK -> Unit // 上面已绑定
                 TYPE_STAGE_CARD, TYPE_TUTORIAL_EXAMPLE ->
                     SearchCardBinder.bindLargeWorkCard(card, info.toCreationSimple(), load = loader)
                 else ->

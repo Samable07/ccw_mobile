@@ -50,7 +50,7 @@ object SettingsManager {
         prefs(context).edit().putBoolean(KEY_HIDE_FEATURED_ICON, hidden).apply()
     }
 
-    /** 外观 > 隐藏用户勋章：true 时评论区不显示用户勋章 */
+    /** 外观 > 隐藏用户勋章：true 时评论区与用户主页不显示用户勋章 */
     fun isUserBadgesHidden(context: Context): Boolean =
         prefs(context).getBoolean(KEY_HIDE_USER_BADGES, false)
 

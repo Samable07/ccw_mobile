@@ -76,8 +76,28 @@ data class CommentCreateBody(
     val status: String? = null
 )
 
-// 个人勋章角标（仅 adorned=true 的显示）
+// 勋章标签详情（/approval/list 与评论用户信息中的 approvalTag 嵌套字段）
+data class ApprovalTag(
+    val name: String? = null,
+    val description: String? = null,
+    val prerequisite: String? = null,
+    val tag: String? = null,
+    val iconLink: String? = null,
+    val mediumImage: String? = null
+)
+
+// 个人勋章角标（adorned 区分是否佩戴）
 data class ApprovalTagRelation(
     val adorned: Boolean = false,
-    val approvalIconLink: String? = null
+    val approvalIconLink: String? = null,
+    val approvalTagName: String? = null,
+    val approvalTag: ApprovalTag? = null
+)
+
+// 用户勋章列表（POST /approval/list）
+data class ApprovalListResponse(
+    val body: List<ApprovalTagRelation>?,
+    val code: String?,
+    val msg: String?,
+    val status: Int?
 )

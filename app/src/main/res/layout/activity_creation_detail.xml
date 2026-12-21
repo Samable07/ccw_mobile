@@ -752,6 +752,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="vertical">
 
+                            <!-- 长按进入系统文字选择（仅选取复制，不整段复制） -->
                             <TextView
                                 android:id="@+id/tv_description"
                                 android:layout_width="match_parent"
@@ -760,6 +761,7 @@
                                 android:lineSpacingExtra="4dp"
                                 android:text="暂无简介"
                                 android:textColor="@color/text_secondary"
+                                android:textIsSelectable="true"
                                 android:textSize="13sp"
                                 tools:ignore="HardcodedText" />
                         </LinearLayout>
@@ -812,6 +814,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="vertical">
 
+                            <!-- 长按进入系统文字选择（仅选取复制，不整段复制） -->
                             <TextView
                                 android:id="@+id/tv_instruction"
                                 android:layout_width="match_parent"
@@ -820,6 +823,7 @@
                                 android:lineSpacingExtra="4dp"
                             android:text="暂无操作说明"
                             android:textColor="@color/text_secondary"
+                            android:textIsSelectable="true"
                             android:textSize="13sp"
                             tools:ignore="HardcodedText" />
                         </LinearLayout>

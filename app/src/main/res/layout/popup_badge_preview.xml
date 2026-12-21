@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 勋章预览卡片：左侧圆角图标框 + 右侧名称 / 描述 / 获得条件 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="300dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_badge_preview_card"
+    android:orientation="horizontal"
+    android:padding="12dp">
+
+    <FrameLayout
+        android:layout_width="76dp"
+        android:layout_height="76dp"
+        android:background="@drawable/bg_badge_preview_icon">
+
+        <ImageView
+            android:id="@+id/iv_badge_preview_icon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/badge_preview_icon_desc"
+            android:padding="6dp"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_badge_preview_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            tools:text="回到未来" />
+
+        <TextView
+            android:id="@+id/tv_badge_preview_desc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:lineSpacingExtra="1dp"
+            android:maxLines="4"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            tools:text="2024 Summer Game Jam 专属勋章" />
+
+        <TextView
+            android:id="@+id/tv_badge_preview_prereq"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:ellipsize="end"
+            android:lineSpacingExtra="1dp"
+            android:maxLines="4"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            tools:text="参与 2024 Summer Game Jam，并成功提交作品，即可获得" />
+    </LinearLayout>
+</LinearLayout>

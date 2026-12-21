@@ -172,6 +172,12 @@
   img.w-link, img.w-brief { max-width: 52%; }
   img.w-normal { max-width: 78%; }
   img.w-full { max-width: 100%; }
+  /* 卡片内的小图标（原生 drawable 栅格化）：不继承正文图片的 auto 外边距 / 圆角 / 底色 */
+  img.ic {
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+  }
 
   /* ===== 表格：只保留横向细分隔线，宽表格横向滚动 ===== */
   .table-wrap {
@@ -264,6 +270,7 @@
     -webkit-box-orient: vertical;
   }
 
+  /* 统计行：与原生 item_work_card 一致，三等份横向平铺，浏览图标贴最左 */
   .w-stats { display: flex; padding: 0 10px; margin-top: 4px; }
   .w-stats .stat {
     flex: 1 1 0;

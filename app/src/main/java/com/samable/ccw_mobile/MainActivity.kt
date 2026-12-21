@@ -15,6 +15,7 @@ import com.samable.ccw_mobile.ui.home.HomeFragment
 import com.samable.ccw_mobile.ui.profile.ProfileFragment
 import com.samable.ccw_mobile.utils.CheckInPromptHelper
 import com.samable.ccw_mobile.utils.EmojiManager
+import com.samable.ccw_mobile.utils.SiteLinkRouter
 import com.samable.ccw_mobile.utils.UpdateManager
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -166,6 +167,12 @@ class MainActivity : BaseActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 回到主界面时读剪贴板：正文中含站内支持链接就直接跳对应原生页（同一段内容只跳一次）
+        SiteLinkRouter.handleClipboard(this)
     }
 
     override fun onNewIntent(intent: Intent) {
