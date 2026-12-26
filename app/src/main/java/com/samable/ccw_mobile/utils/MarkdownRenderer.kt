@@ -28,6 +28,7 @@ import android.text.Spannable
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.Selection
 import android.text.StaticLayout
 import android.text.TextUtils
 import android.text.TextPaint
@@ -61,6 +62,7 @@ import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import com.samable.ccw_mobile.R
+import com.samable.ccw_mobile.model.HtmlInfo
 import com.samable.ccw_mobile.ui.article.ArticleCardSpan
 import com.samable.ccw_mobile.ui.article.ArticleCards
 import java.lang.ref.WeakReference
@@ -93,14 +95,16 @@ object MarkdownRenderer {
         markdown: String,
         targetTv: TextView,
         onImageClick: ((String) -> Unit)? = null,
-        linkCards: Boolean = false
+        linkCards: Boolean = false,
+        htmlInfo: Map<String, HtmlInfo>? = null
     ): Spanned = renderHtml(
         commentMarkdownToHtml(markdown),
         targetTv,
         clickable = false,
         onImageClick = onImageClick,
         linkCards = linkCards,
-        commentLinks = true
+        commentLinks = true,
+        htmlInfo = htmlInfo
     )
 
     /** markdown 图片：`![alt](url)`（url 不含空白与括号，与 [markdownToHtml] 一致） */
@@ -172,6 +176,7 @@ object MarkdownRenderer {
         linkCards: Boolean = false,
         commentLinks: Boolean = false,
         standaloneLinkCards: Boolean = false,
+        htmlInfo: Map<String, HtmlInfo>? = null,
         linkFilter: ((String) -> Boolean)? = null
     ): Spanned {
         val effectiveClickable = clickable || onLinkClick != null
@@ -203,8 +208,9 @@ object MarkdownRenderer {
         // 站内卡片链接：先于 replaceLinks 摘掉命中规则的 URLSpan，替换为通栏卡片；
         // standaloneLinkCards 时独占一行的普通链接也卡片化（与编辑页实时预览一致）
         if (commentLinks) {
-            // 评论区：主评论（linkCards=true）站内链接成卡片，回复/非站内链接显示为下划线可点击链接
-            LinkCards.applyComment(builder, targetTv, allowCards = linkCards)
+            // 评论区：ext.htmlInfo 收录的链接渲染为卡片；无 ext 时主评论开头的站内链接也成卡片，
+            // 其余显示为下划线可点击链接
+            LinkCards.applyComment(builder, targetTv, allowCards = linkCards, htmlInfo = htmlInfo)
         } else if (linkCards || standaloneLinkCards) {
             LinkCards.apply(builder, targetTv, cardifyStandalone = standaloneLinkCards)
         }
@@ -1646,9 +1652,17 @@ object MarkdownRenderer {
     /**
      * 统一的手势处理：代码框复制按钮、正文图片、超链接。
      * 继承 [LinkMovementMethod]，未命中复制/图片时交回父类处理链接点击。
+     *
+     * 长按优先：宿主挂了长按监听（如评论区长按复制）且长按已经触发时，抬手不再触发任何点击
+     * （链接 / 图片 / 复制按钮），整段手势归长按。
      */
     private class TapMovementMethod(private val imageCallback: ((String) -> Unit)?) : LinkMovementMethod() {
         override fun onTouchEvent(widget: TextView, buffer: Spannable, event: MotionEvent): Boolean {
+            if (event.actionMasked == MotionEvent.ACTION_UP && longPressFired(widget, event)) {
+                // 清掉按下时父类给链接加的高亮；不能再走 super，否则长按复制后抬手仍会点开链接
+                Selection.removeSelection(buffer)
+                return true
+            }
             if (event.actionMasked == MotionEvent.ACTION_UP) {
                 // 事件坐标转换为 Layout 坐标（与绘制坐标系一致）
                 val x = event.x - widget.totalPaddingLeft + widget.scrollX
@@ -1683,6 +1697,16 @@ object MarkdownRenderer {
             }
             return super.onTouchEvent(widget, buffer, event)
         }
+
+        /**
+         * 本次手势的长按是否已经触发，判定与 View.onTouchEvent 一致：宿主有长按监听，
+         * 且按住时长 ≥ 系统长按阈值。长按触发后 View 自己不会再补发点击，但
+         * [LinkMovementMethod] 在抬手时无条件点开链接，必须在抬手时拦住
+         * （否则长按复制评论的同时会跳转评论里的链接）。
+         */
+        private fun longPressFired(widget: TextView, event: MotionEvent): Boolean =
+            widget.hasOnLongClickListeners() &&
+                event.eventTime - event.downTime >= ViewConfiguration.getLongPressTimeout()
 
         private fun copyToClipboard(context: Context, code: String) {
             val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager

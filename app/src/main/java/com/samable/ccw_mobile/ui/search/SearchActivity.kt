@@ -690,6 +690,33 @@ class SearchActivity : BaseActivity() {
     /** 粘贴支持链接并已跳转时，跳过本次搜索词触发的重新加载 */
     private var skipReloadAfterPasteJump = false
 
+    /** 短链解析请求序号：新的粘贴或输入变化后丢弃过期的解析结果 */
+    private var shortLinkResolveToken = 0
+
+    /**
+     * 粘贴短链后后台解析服务端 302，目标链接受支持则直接跳转对应的原生页；
+     * 解析失败或目标不受支持时，再按普通搜索词加载。
+     */
+    private fun resolvePastedShortLink(shortUrl: String) {
+        val token = ++shortLinkResolveToken
+        // 先跳过短链文本本身触发的搜索，等解析结果回来再决定跳转还是搜索
+        skipReloadAfterPasteJump = true
+        thread {
+            val target = SiteLinkRouter.resolveShortLink(shortUrl)
+            runOnUiThread {
+                if (token != shortLinkResolveToken || isFinishing || isDestroyed) return@runOnUiThread
+                val currentText = searchInput.text?.toString().orEmpty()
+                if (!currentText.contains(shortUrl)) return@runOnUiThread
+                if (target != null && SiteLinkRouter.handle(this, target)) return@runOnUiThread
+                // 不是可跳转的站内目标：按当前输入正常搜索
+                currentKeyword = currentText.trim()
+                updateMentalHealthCardVisibility()
+                scrollToTop()
+                loadTab(currentTabIndex, isRefresh = true)
+            }
+        }
+    }
+
     private fun setupSearchListener() {
         searchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -700,6 +727,11 @@ class SearchActivity : BaseActivity() {
                     val inserted = s?.subSequence(start, start + count)?.toString()
                     if (!inserted.isNullOrBlank() && SiteLinkRouter.handleText(this@SearchActivity, inserted)) {
                         skipReloadAfterPasteJump = true
+                    } else {
+                        val shortUrl = SiteLinkRouter.findShortLink(inserted)
+                        if (shortUrl != null) {
+                            resolvePastedShortLink(shortUrl)
+                        }
                     }
                 }
             }
@@ -708,6 +740,8 @@ class SearchActivity : BaseActivity() {
                     skipReloadAfterPasteJump = false
                     return
                 }
+                // 普通输入变化：让在途的短链解析失效
+                shortLinkResolveToken++
                 currentKeyword = s.toString().trim()
                 updateMentalHealthCardVisibility()
                 // 关键词变化：当前栏目先回顶，再重置并重新加载（其它栏目按需在切到时加载）

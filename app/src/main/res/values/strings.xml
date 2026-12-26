@@ -486,6 +486,38 @@
     <string name="login_password">Password</string>
     <string name="login_remember_password">Remember password</string>
     <string name="login_button">Sign in</string>
+    <string name="login_mode_password">Password</string>
+    <string name="login_mode_sms">SMS code</string>
+    <string name="login_phone">Phone number</string>
+    <string name="login_phone_invalid">Enter a valid mainland China phone number</string>
+    <string name="login_sms_code">Verification code</string>
+    <string name="login_sms_code_invalid">Enter the correct verification code</string>
+    <string name="login_sms_send">Get code</string>
+    <string name="login_sms_sending">Sending…</string>
+    <string name="login_sms_resend">Resend code</string>
+    <string name="login_sms_countdown">Retry in %1$ds</string>
+    <string name="login_sms_sent">Code sent to +%1$s %2$s</string>
+    <string name="login_sms_send_failed">Failed to send the code. Please try again later.</string>
+    <string name="login_sms_wrong">Incorrect phone number or verification code</string>
+    <string name="login_sms_notice">If this phone number isn\'t linked to a CCW account, a new one will be created for you. Minors should sign in under a guardian\'s guidance.\nSome numbers may not receive the code because of carrier policies — use password sign-in instead.</string>
+    <string name="login_sms_registered">Account created. Signed in.</string>
+    <string name="login_agree_required">Please read and agree to the agreements first</string>
+    <string name="login_agree_prefix">I have read and agree to the</string>
+    <string name="login_agree_format">%1$s, %2$s and %3$s</string>
+    <string name="login_agreement_user">User Agreement</string>
+    <string name="login_agreement_privacy">Privacy Policy</string>
+    <string name="login_agreement_kids">Children\'s Privacy Policy</string>
+    <string name="login_network_error">Network request failed. Please try again.</string>
+    <string name="captcha_slider_title">Security check</string>
+    <string name="captcha_slider_refresh">New image</string>
+    <string name="captcha_slider_loading">Loading…</string>
+    <string name="captcha_slider_load_failed">Couldn\'t load the puzzle. Tap \"New image\" to retry.</string>
+    <string name="captcha_slider_hint">Drag to fit the puzzle</string>
+    <string name="captcha_slider_verifying">Verifying…</string>
+    <string name="captcha_slider_passed">Verified</string>
+    <string name="captcha_slider_failed">Verification failed. Please try again.</string>
+    <string name="captcha_slider_expired">Captcha expired, loading a new one…</string>
+    <string name="captcha_slider_error">Network error. Please try again.</string>
     <string name="article_body_tab">Body</string>
     <string name="comments">Comments</string>
     <string name="article_comment_hint">Write a comment...</string>
@@ -525,6 +557,9 @@
     <string name="dialog_logout_title">Sign out?</string>
     <string name="dialog_logout_message">Are you sure you want to sign out?</string>
     <string name="dialog_ok">OK</string>
+    <string name="logout_failed_title">Sign-out failed</string>
+    <string name="logout_failed_message">Couldn\'t reach the server, so this session is still signed in there. Sign out on this device anyway?</string>
+    <string name="logout_anyway">Sign out anyway</string>
     <string name="toast_like_action_failed">Could not like</string>
     <string name="toast_comment_wait">Article is still loading. Please try again shortly.</string>
     <string name="toast_comment_auth_invalid">Login information is invalid. Please sign in again.</string>
@@ -575,4 +610,17 @@
     <string name="cc_growth_up">▲ %1$s</string>
     <string name="cc_growth_down">▼ %1$s</string>
     <string name="badge_preview_icon_desc">Badge icon</string>
+
+    <!-- Following / Followers -->
+    <string name="follow_list_title">Following &amp; Followers</string>
+    <string name="follow_list_tab_following">Following</string>
+    <string name="follow_list_tab_follower">Followers</string>
+    <string name="follow_list_empty_following">Not following anyone yet</string>
+    <string name="follow_list_empty_follower">No followers yet</string>
+    <string name="follow_list_load_failed">Load failed, tap to retry</string>
+    <string name="follow_list_loading_more">Loading…</string>
+    <string name="follow_list_action_failed">Operation failed, please try again</string>
+    <string name="follow_list_unknown_user">Unknown user</string>
+    <string name="follow_list_bio_placeholder">This user has not written a bio yet</string>
+    <string name="follow_list_login_required">Please sign in first</string>
 </resources>

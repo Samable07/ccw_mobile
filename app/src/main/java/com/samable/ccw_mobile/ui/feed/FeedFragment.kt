@@ -44,8 +44,9 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
- * 动态页（Twitter / X 版式）：顶部等宽双栏 Tab（关注 / 推荐）+ 短圆条指示条，
+ * 动态页（Twitter / X 版式）：顶部等宽双栏 Tab（左关注 / 右推荐）+ 短圆条指示条，
  * 点 Tab 或左右滑动切换；关注栏下方再挂一排筛选胶囊。
+ * 默认栏目按登录态决定：未登录停在关注栏，已登录停在推荐栏（用户手动切换后不再自动跳转）。
  *
  * 时间线由两个来源合并（与网页端 KukeChat 动态页一致）：
  * - CCW 官方动态：POST spread_feed/aggregated/list（Cookie + a/b 签名，cursor 游标分页）；
@@ -65,10 +66,6 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
     private lateinit var tabFollowing: TextView
     private lateinit var tabRecommend: TextView
     private lateinit var tabIndicator: View
-    private lateinit var filterBar: View
-    private lateinit var emptyBox: View
-    private lateinit var emptyHint: TextView
-    private lateinit var emptyAction: TextView
 
     private val gson = Gson()
     private val client = OkHttpClient.Builder()
@@ -76,12 +73,18 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
         .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
         .build()
 
-    /** 内页序：0=推荐（左，所有人），1=关注（右，只有关注的人） */
-    private val pageRecommend = 0
-    private val pageFollowing = 1
+    /** 内页序：0=关注（左，关注的人），1=推荐（右，所有人） */
+    private val pageFollowing = 0
+    private val pageRecommend = 1
 
-    /** 进页面默认落在推荐栏 */
-    private var currentTab = pageRecommend
+    /** 当前内页：默认按登录态决定（未登录看关注，已登录看推荐） */
+    private var currentTab = pageFollowing
+
+    /** 用户是否手动切换过栏目：手动选过之后，登录态没变化时不再自动把默认页拉走 */
+    private var userPickedTab = false
+
+    /** 上一次看到的 KukeChat 登录态：登录/掉登录切换时重置手动选栏标记，回到按登录态决定的默认栏 */
+    private var lastKnownKcLogin = false
 
     /** 每个栏目的独立状态：各自的适配器、两个来源的游标与加载状态 */
     private class FeedTabState(val adapter: FeedAdapter, val recommend: Boolean) {
@@ -111,15 +114,25 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
     private enum class HintAction { NONE, RETRY, LOGIN_CCW, LOGIN_KC, SWITCH_RECOMMEND }
 
     private lateinit var tabStates: Array<FeedTabState>
-    private val filterPills = LinkedHashMap<FeedAdapter.Filter, TextView>()
 
     private var backToTopController: BackToTopController? = null
     private val pageRecyclerViews = arrayOfNulls<RecyclerView>(2)
     private val pageRefreshLayouts = arrayOfNulls<SwipeRefreshLayout>(2)
 
+    /** 每页自己的空态视图（位于各自 ViewPager 页面内，随页面滑动，不遮挡横向手势） */
+    private val pageEmptyBoxes = arrayOfNulls<View>(2)
+    private val pageEmptyHints = arrayOfNulls<TextView>(2)
+    private val pageEmptyActions = arrayOfNulls<TextView>(2)
+
     /** KukeChat 登录结果：登录成功后把两个栏目的 KukeChat 部分重新拉一遍 */
     private val kcLoginLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK || !isAdded || view == null) return@registerForActivityResult
+        val logged = KukeChatApi.isLoggedIn(requireContext())
+        if (logged != lastKnownKcLogin) {
+            userPickedTab = false
+            lastKnownKcLogin = logged
+        }
+        syncDefaultTab()
         tabStates.forEach { it.adapter.setKcLoginPrompt(false) }
         refreshFeed(pageFollowing)
         refreshFeed(pageRecommend)
@@ -142,17 +155,13 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
         tabFollowing = view.findViewById(R.id.tab_following)
         tabRecommend = view.findViewById(R.id.tab_recommend)
         tabIndicator = view.findViewById(R.id.feed_tab_indicator)
-        filterBar = view.findViewById(R.id.feed_filter_bar)
-        emptyBox = view.findViewById(R.id.empty_feed_box)
-        emptyHint = view.findViewById(R.id.empty_feed_hint)
-        emptyAction = view.findViewById(R.id.empty_feed_action)
 
+        lastKnownKcLogin = KukeChatApi.isLoggedIn(requireContext())
+        currentTab = defaultTab()
         tabStates = arrayOf(
-            FeedTabState(newFeedAdapter(pageRecommend), recommend = true),
-            FeedTabState(newFeedAdapter(pageFollowing), recommend = false)
+            FeedTabState(newFeedAdapter(pageFollowing), recommend = false),
+            FeedTabState(newFeedAdapter(pageRecommend), recommend = true)
         )
-
-        setupFilterPills(view)
 
         tabFollowing.setOnClickListener { selectTab(pageFollowing) }
         tabRecommend.setOnClickListener { selectTab(pageRecommend) }
@@ -162,6 +171,23 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
 
         loadFeed(pageRecommend, isRefresh = true)
         loadFeed(pageFollowing, isRefresh = true)
+    }
+
+    /** 未登录 KukeChat 默认看关注栏；已登录 KukeChat 默认看推荐栏 */
+    private fun defaultTab(): Int =
+        if (isAdded && KukeChatApi.isLoggedIn(requireContext())) pageRecommend else pageFollowing
+
+    /** 按当前登录态把默认栏目同步到界面（用户手动切过栏目后不干预） */
+    private fun syncDefaultTab() {
+        if (!isAdded || view == null || userPickedTab) return
+        val target = defaultTab()
+        if (currentTab == target) return
+        currentTab = target
+        viewPager.setCurrentItem(target, false)
+        updateTabStyle()
+        updateEmptyHints()
+        pageRecyclerViews.getOrNull(target)?.let { attachBackToTop(it) }
+        tabIndicator.post { moveIndicator(target.toFloat()) }
     }
 
     override fun onDestroyView() {
@@ -175,21 +201,79 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
         }
         pageRecyclerViews.fill(null)
         pageRefreshLayouts.fill(null)
-        filterPills.clear()
+        pageEmptyBoxes.fill(null)
+        pageEmptyHints.fill(null)
+        pageEmptyActions.fill(null)
         super.onDestroyView()
     }
 
     override fun onResume() {
         super.onResume()
         if (!isAdded || view == null) return
+        // 页面真正可见时（含刚切到动态页、登录/登出/掉登录返回）按最新 KukeChat 登录态校正默认栏目
+        val kcLogged = KukeChatApi.isLoggedIn(requireContext())
+        if (kcLogged != lastKnownKcLogin) {
+            // 登录态发生了切换（含未登录→自动续登、已登录→失效清掉）：重新按默认栏目定位
+            userPickedTab = false
+            lastKnownKcLogin = kcLogged
+        }
+        syncDefaultTab()
         // 首次失败（冷启动网络未就绪）、刚登录 CCW / KukeChat 回来时，把还没成功拉到的那部分补载一次
         val ccwLogged = !CookieManager.getStudentOid(requireContext()).isNullOrEmpty()
-        val kcLogged = KukeChatApi.isLoggedIn(requireContext())
         tabStates.forEachIndexed { index, state ->
             if (state.isLoading) return@forEachIndexed
             val needCcw = index == pageFollowing && ccwLogged && !state.ccwLoadedOnce
             val needKc = kcLogged && !state.kcLoadedOnce
             if (needCcw || needKc) refreshFeed(index)
+        }
+        // 本地 token 可能已经过期（掉登录）：后台校验，失效时用保存的密码自动续登或清掉登录态
+        validateSessionAsync()
+    }
+
+    /** 是否正在后台校验登录态，避免重复请求 */
+    private var sessionSyncing = false
+
+    /**
+     * 后台校验 KukeChat 登录态：
+     * - 有本地 token：调 `me()` 校验，401 时 `me()` 内部会清掉会话；
+     * - 会话失效或本来就没有会话：用保存的账号密码自动重新登录（手动退出会清掉保存的密码）；
+     * - 网络异常不误判成掉登录；token 发生变化时刷新两栏并回到按登录态决定的默认栏目。
+     */
+    private fun validateSessionAsync() {
+        if (sessionSyncing || !isAdded) return
+        sessionSyncing = true
+        val appContext = requireContext().applicationContext
+        val tokenBefore = KukeChatApi.token(appContext)
+
+        thread {
+            try {
+                if (tokenBefore != null) {
+                    KukeChatApi.me(appContext)
+                }
+                if (!KukeChatApi.isLoggedIn(appContext)) {
+                    KukeChatApi.reloginWithSavedCredentials(appContext)
+                }
+            } catch (t: Throwable) {
+                Log.w("Feed", "校验 KukeChat 登录态失败：${t.message}")
+            } finally {
+                sessionSyncing = false
+            }
+
+            val tokenAfter = KukeChatApi.token(appContext)
+            if (tokenBefore == tokenAfter) return@thread
+            val act = activity ?: return@thread
+            act.runOnUiThread {
+                if (!isAdded || view == null) return@runOnUiThread
+                val logged = tokenAfter != null
+                if (logged != lastKnownKcLogin) {
+                    userPickedTab = false
+                    lastKnownKcLogin = logged
+                }
+                syncDefaultTab()
+                // 登录态变了：两栏按最新状态重新加载或回到登录空态
+                refreshFeed(pageFollowing)
+                refreshFeed(pageRecommend)
+            }
         }
     }
 
@@ -208,63 +292,6 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
         onKcLike = { post -> handleKcLike(tabIndex, post) }
     }
 
-    // ===================== 筛选胶囊 =====================
-
-    private fun setupFilterPills(root: View) {
-        val ids = listOf(
-            R.id.pill_filter_all to FeedAdapter.Filter.ALL,
-            R.id.pill_filter_works to FeedAdapter.Filter.WORKS,
-            R.id.pill_filter_posts to FeedAdapter.Filter.POSTS,
-            R.id.pill_filter_likes to FeedAdapter.Filter.LIKES,
-            R.id.pill_filter_follows to FeedAdapter.Filter.FOLLOWS,
-            R.id.pill_filter_kuke to FeedAdapter.Filter.KUKECHAT
-        )
-        ids.forEach { (id, filter) ->
-            val pill = root.findViewById<TextView>(id)
-            pill.setOnClickListener { selectFilter(filter) }
-            filterPills[filter] = pill
-        }
-        updateFilterPills()
-    }
-
-    private fun selectFilter(filter: FeedAdapter.Filter) {
-        val state = tabStates[pageFollowing]
-        if (state.filter == filter) return
-        state.filter = filter
-        state.chain = 0
-        state.adapter.setFilter(filter)
-        state.hintText = null
-        updateFilterPills()
-        updateEmptyHint()
-        pageRecyclerViews[pageFollowing]?.scrollToPosition(0)
-        // 切换后如果这一类还没内容，但服务端还有下一页，自动补拉
-        if (state.adapter.dataCount == 0 && (state.ccwHasMore || state.kcHasMore) && !state.isLoading) {
-            loadFeed(pageFollowing, isRefresh = false)
-        }
-    }
-
-    /** 胶囊文字带计数（已加载部分的条数）：选中为实心反色胶囊，未选中为细描边 */
-    private fun updateFilterPills() {
-        if (!isAdded || view == null) return
-        val state = tabStates[pageFollowing]
-        filterPills.forEach { (filter, pill) ->
-            val count = state.adapter.countOf(filter)
-            val more = if (state.ccwHasMore || state.kcHasMore) "+" else ""
-            pill.text = if (count > 0 && filter != FeedAdapter.Filter.ALL) "${filter.label} $count$more" else filter.label
-            val selected = state.filter == filter
-            pill.setBackgroundResource(
-                if (selected) R.drawable.bg_feed_pill else R.drawable.bg_feed_pill_outline
-            )
-            pill.setTextColor(
-                ContextCompat.getColor(
-                    requireContext(),
-                    if (selected) R.color.text_on_feed_pill else R.color.feed_text_muted
-                )
-            )
-            pill.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
-        }
-    }
-
     // ===================== Tab 栏 =====================
 
     private fun selectTab(index: Int) {
@@ -272,6 +299,7 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
             pageRecyclerViews.getOrNull(index)?.smoothScrollToPosition(0)
             return
         }
+        userPickedTab = true
         currentTab = index
         updateTabStyle()
         viewPager.currentItem = index
@@ -284,9 +312,6 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
         tabFollowing.setTypeface(null, if (following) Typeface.BOLD else Typeface.NORMAL)
         tabRecommend.setTextColor(ContextCompat.getColor(requireContext(), if (following) R.color.feed_text_muted else R.color.text_primary))
         tabRecommend.setTypeface(null, if (following) Typeface.NORMAL else Typeface.BOLD)
-        // 筛选只属于关注栏
-        filterBar.visibility = if (following) View.VISIBLE else View.GONE
-        if (following) updateFilterPills()
     }
 
     // ===================== 内容区（ViewPager2 双页面） =====================
@@ -296,7 +321,10 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
         val rv: RecyclerView = view.findViewById<RecyclerView>(R.id.rv_feed_page).apply {
             layoutManager = LinearLayoutManager(view.context)
         }
-        /** 绑定的栏目序（0=推荐，1=关注）；回收时 bindingAdapterPosition 可能已失效，单独记一份 */
+        val emptyBox: View = view.findViewById(R.id.empty_feed_box)
+        val emptyHint: TextView = view.findViewById(R.id.empty_feed_hint)
+        val emptyAction: TextView = view.findViewById(R.id.empty_feed_action)
+        /** 绑定的栏目序（0=关注，1=推荐）；回收时 bindingAdapterPosition 可能已失效，单独记一份 */
         var boundTab: Int = RecyclerView.NO_POSITION
     }
 
@@ -340,6 +368,10 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
             state.adapter.attachRecyclerView(holder.rv)
             pageRecyclerViews[position] = holder.rv
             pageRefreshLayouts[position] = holder.refresh
+            pageEmptyBoxes[position] = holder.emptyBox
+            pageEmptyHints[position] = holder.emptyHint
+            pageEmptyActions[position] = holder.emptyAction
+            applyEmptyState(position)
             holder.refresh.isRefreshing = state.refreshing
             if (position == currentTab) attachBackToTop(holder.rv)
         }
@@ -350,6 +382,9 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
                 tabStates.getOrNull(position)?.adapter?.detachRecyclerView(holder.rv)
                 if (pageRecyclerViews.getOrNull(position) === holder.rv) pageRecyclerViews[position] = null
                 if (pageRefreshLayouts.getOrNull(position) === holder.refresh) pageRefreshLayouts[position] = null
+                if (pageEmptyBoxes.getOrNull(position) === holder.emptyBox) pageEmptyBoxes[position] = null
+                if (pageEmptyHints.getOrNull(position) === holder.emptyHint) pageEmptyHints[position] = null
+                if (pageEmptyActions.getOrNull(position) === holder.emptyAction) pageEmptyActions[position] = null
             }
             holder.boundTab = RecyclerView.NO_POSITION
             super.onViewRecycled(holder)
@@ -360,6 +395,8 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
         viewPager = view?.findViewById(R.id.feed_pager) ?: return
         viewPager.adapter = FeedPagerAdapter()
         viewPager.offscreenPageLimit = tabStates.size
+        // 默认栏目按登录态决定，初始定位不带动画
+        viewPager.setCurrentItem(currentTab, false)
         viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
                 super.onPageScrolled(position, positionOffset, positionOffsetPixels)
@@ -370,10 +407,11 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
                 super.onPageSelected(position)
                 if (currentTab != position) {
                     currentTab = position
+                    userPickedTab = true
                     updateTabStyle()
                 }
                 pageRecyclerViews.getOrNull(position)?.let { rv -> rv?.let { attachBackToTop(it) } }
-                updateEmptyHint()
+                updateEmptyHints()
             }
         })
         tabIndicator.post { moveIndicator(currentTab.toFloat()) }
@@ -383,7 +421,8 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
 
     private fun moveIndicator(position: Float) {
         if (!isAdded || view == null) return
-        val tabs = arrayOf(tabRecommend, tabFollowing)
+        // 左侧是关注、右侧是推荐
+        val tabs = arrayOf(tabFollowing, tabRecommend)
         val index = position.toInt().coerceIn(0, tabs.lastIndex)
         val next = (index + 1).coerceAtMost(tabs.lastIndex)
         val fraction = (position - index).coerceIn(0f, 1f)
@@ -503,41 +542,50 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
 
     // ===================== 空态 / 失败态 =====================
 
-    private fun updateEmptyHint() {
+    private fun updateEmptyHints() {
         if (!isAdded || view == null) return
-        val state = tabStates.getOrNull(currentTab)
-        val text = state?.hintText
+        for (index in tabStates.indices) applyEmptyState(index)
+    }
+
+    /** 把某一栏的 hint 状态同步到它自己页面内的空态视图上（各页各一份，互不串页） */
+    private fun applyEmptyState(tabIndex: Int) {
+        if (!isAdded) return
+        val state = tabStates.getOrNull(tabIndex) ?: return
+        val box = pageEmptyBoxes.getOrNull(tabIndex) ?: return
+        val hint = pageEmptyHints.getOrNull(tabIndex) ?: return
+        val action = pageEmptyActions.getOrNull(tabIndex) ?: return
+        val text = state.hintText
         if (text == null) {
-            emptyBox.visibility = View.GONE
+            box.visibility = View.GONE
             return
         }
-        emptyBox.visibility = View.VISIBLE
-        emptyHint.text = text
+        box.visibility = View.VISIBLE
+        hint.text = text
 
         when (state.hintAction) {
             HintAction.RETRY -> {
-                emptyAction.visibility = View.VISIBLE
-                emptyAction.text = "重新加载"
-                emptyAction.setOnClickListener { refreshFeed(currentTab) }
+                action.visibility = View.VISIBLE
+                action.text = "重新加载"
+                action.setOnClickListener { refreshFeed(tabIndex) }
             }
             HintAction.LOGIN_CCW -> {
-                emptyAction.visibility = View.VISIBLE
-                emptyAction.text = "登录 CCW"
-                emptyAction.setOnClickListener {
+                action.visibility = View.VISIBLE
+                action.text = "登录 CCW"
+                action.setOnClickListener {
                     startActivity(Intent(requireContext(), LoginActivity::class.java))
                 }
             }
             HintAction.LOGIN_KC -> {
-                emptyAction.visibility = View.VISIBLE
-                emptyAction.text = "登录 KukeChat"
-                emptyAction.setOnClickListener { openKcLogin() }
+                action.visibility = View.VISIBLE
+                action.text = "登录 KukeChat"
+                action.setOnClickListener { openKcLogin() }
             }
             HintAction.SWITCH_RECOMMEND -> {
-                emptyAction.visibility = View.VISIBLE
-                emptyAction.text = "去推荐看看"
-                emptyAction.setOnClickListener { selectTab(pageRecommend) }
+                action.visibility = View.VISIBLE
+                action.text = "去推荐看看"
+                action.setOnClickListener { selectTab(pageRecommend) }
             }
-            HintAction.NONE -> emptyAction.visibility = View.GONE
+            HintAction.NONE -> action.visibility = View.GONE
         }
     }
 
@@ -569,7 +617,7 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
         } else if (!isRefresh) {
             state.adapter.setFooter(FeedAdapter.FooterState.LOADING)
         }
-        if (currentTab == tabIndex) updateEmptyHint()
+        if (currentTab == tabIndex) updateEmptyHints()
     }
 
     /** 半页结果：两个来源各自可能成功 / 失败 / 未登录未请求，用 null 区分 */
@@ -644,7 +692,6 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
             } finally {
                 if (isRefresh) state.adapter.endBatch()
             }
-            if (tabIndex == pageFollowing) updateFilterPills()
         } else {
             state.adapter.setSkeleton(false)
             if (state.adapter.dataCount == 0) {
@@ -671,7 +718,7 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
         state.isLoading = false
         state.refreshing = false
         pageRefreshLayouts.getOrNull(tabIndex)?.isRefreshing = false
-        if (currentTab == tabIndex) updateEmptyHint()
+        if (currentTab == tabIndex) updateEmptyHints()
 
         if (chained) {
             val rv = pageRecyclerViews.getOrNull(tabIndex)
@@ -759,7 +806,7 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
             state.hintAction = HintAction.LOGIN_KC
             state.refreshing = false
             pageRefreshLayouts.getOrNull(tabIndex)?.isRefreshing = false
-            if (currentTab == tabIndex) updateEmptyHint()
+            if (currentTab == tabIndex) updateEmptyHints()
             return
         }
 
@@ -920,7 +967,7 @@ class FeedFragment : Fragment(), ScrollToTopFragment {
             state.hintAction = HintAction.LOGIN_KC
             state.refreshing = false
             pageRefreshLayouts.getOrNull(tabIndex)?.isRefreshing = false
-            if (currentTab == tabIndex) updateEmptyHint()
+            if (currentTab == tabIndex) updateEmptyHints()
             return
         }
 

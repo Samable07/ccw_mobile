@@ -48,6 +48,11 @@ object KukeChatApi {
     private const val KEY_AVATAR = "user_avatar"
     private const val KEY_CCW_OID = "ccw_oid"
 
+    // 自动登录用的账号密码（与登录会话分开存，退出登录时会一并清掉）
+    private const val PREF_CRED = "kukechat_credentials"
+    private const val KEY_ACCOUNT = "account"
+    private const val KEY_PASSWORD = "password"
+
     private val gson = Gson()
     private val client = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
@@ -76,6 +81,57 @@ object KukeChatApi {
 
     fun logout(context: Context) {
         prefs(context).edit().clear().apply()
+    }
+
+    /** 手动退出登录：清会话同时忘掉保存的账号密码，之后不再自动登录 */
+    fun logoutAndForget(context: Context) {
+        logout(context)
+        credPrefs(context).edit().clear().apply()
+    }
+
+    // ===================== 自动登录凭据 =====================
+
+    private fun credPrefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREF_CRED, Context.MODE_PRIVATE)
+
+    /** 手动登录成功后保存账号密码，token 失效时用于自动重新登录 */
+    fun saveCredentials(context: Context, account: String, password: String) {
+        val name = account.trim()
+        if (name.isEmpty() || password.isEmpty()) return
+        credPrefs(context).edit()
+            .putString(KEY_ACCOUNT, name)
+            .putString(KEY_PASSWORD, password)
+            .apply()
+    }
+
+    fun savedAccount(context: Context): String? =
+        credPrefs(context).getString(KEY_ACCOUNT, null)?.takeIf { it.isNotBlank() }
+
+    fun savedPassword(context: Context): String? =
+        credPrefs(context).getString(KEY_PASSWORD, null)?.takeIf { it.isNotEmpty() }
+
+    fun clearCredentials(context: Context) {
+        credPrefs(context).edit().clear().apply()
+    }
+
+    /**
+     * 用保存的账号密码自动重新登录（token 失效或本地会话被清掉时调用）。
+     * 成功写入新会话返回 true；没有保存密码、网络异常或被服务端拒绝返回 false。
+     * 账号密码被服务端明确拒绝（4xx）时清掉保存的密码，避免每次进页面反复尝试。
+     */
+    fun reloginWithSavedCredentials(context: Context): Boolean {
+        val account = savedAccount(context) ?: return false
+        val password = savedPassword(context) ?: return false
+        return try {
+            login(context, account, password)
+            true
+        } catch (e: ApiException) {
+            // 账号密码被明确拒绝（非限流等）才清掉保存的密码，网络/5xx 保留以便下次重试
+            if (e.status == 400 || e.status == 401 || e.status == 403) clearCredentials(context)
+            false
+        } catch (e: Exception) {
+            false
+        }
     }
 
     private fun saveSession(context: Context, session: KcSession) {

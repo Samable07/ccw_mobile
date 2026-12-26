@@ -38,7 +38,18 @@ data class Comment(
     val topicId: Long = 0,
     val topic: CommentTopic? = null,
     val subComments: List<Comment>? = null,
-    val commenter: Commenter? = null
+    val commenter: Commenter? = null,
+    /** 服务端附加信息：htmlInfo 以 URL 为键保存标题/描述，命中时评论链接渲染为卡片 */
+    val ext: CommentExt? = null
+)
+
+data class CommentExt(
+    val htmlInfo: Map<String, HtmlInfo>? = null
+)
+
+data class HtmlInfo(
+    val title: String? = null,
+    val description: String? = null
 )
 
 data class CommentTopic(

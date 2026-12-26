@@ -21,6 +21,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.google.gson.JsonParser
 import com.samable.ccw_mobile.R
+import com.samable.ccw_mobile.model.HtmlInfo
 import com.samable.ccw_mobile.ui.article.ArticlePageParser
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -146,12 +147,18 @@ object LinkCards {
 
     /**
      * 评论区专用链接处理（纯文本 URL）：
-     * - [allowCards] 为 true（主评论）、链接位于评论**开头**（前面只有空白）且命中站内作品/文章/用户链接
-     *   → 替换为通栏链接卡片（同 [apply]）；
-     * - 其余情况（楼中楼回复、链接出现在评论中间、非可识别链接）→ 保留原文本，仅加链接色下划线，
-     *   点击按 [SiteLinkRouter] 路由（站外/无法识别时由系统浏览器打开）。
+     * - 站内支持的链接（作品/文章/用户），只要被 [htmlInfo]（评论 ext.htmlInfo）收录，
+     *   无论位于评论开头还是中间都替换为链接卡片，名称通过详情接口获取；
+     * - 没有 ext.htmlInfo 时，[allowCards] 为 true（主评论）且链接位于评论**开头**（前面只有空白），
+     *   同样替换为卡片；
+     * - 其余链接 → 保留原文本，仅加链接色下划线，点击按 [SiteLinkRouter] 路由。
      */
-    fun applyComment(builder: SpannableStringBuilder, tv: TextView, allowCards: Boolean) {
+    fun applyComment(
+        builder: SpannableStringBuilder,
+        tv: TextView,
+        allowCards: Boolean,
+        htmlInfo: Map<String, HtmlInfo>?
+    ) {
         val hits = mutableListOf<Hit>()
         for (m in BARE_URL_REGEX.findAll(builder)) {
             val url = trimTrailing(m.value)
@@ -167,9 +174,11 @@ object LinkCards {
         val widthProvider = contentWidthProvider(tv)
         for (hit in hits.sortedByDescending { it.start }) {
             val match = resolve(hit.url)
-            // 只有评论最开头的那条链接才卡片化；中间的链接退化为下划线超链接
+            val inHtmlInfo = htmlInfo?.containsKey(hit.url) == true
             val atCommentStart = hit.start == 0 || builder.substring(0, hit.start).isBlank()
-            if (allowCards && atCommentStart && match != null) {
+            // 卡片仅用于评论区：站内支持的链接且（被 ext.htmlInfo 收录 或 主评论开头）→ 卡片化；
+            // 名称仍通过详情接口获取（文章名/作品名/用户名），不使用 htmlInfo.title
+            if (match != null && (inHtmlInfo || (allowCards && atCommentStart))) {
                 replaceWithCard(builder, tv, hit, match, widthProvider)
             } else {
                 builder.setSpan(CommentLinkSpan(hit.url), hit.start, hit.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -185,7 +194,9 @@ object LinkCards {
         tv: TextView,
         hit: Hit,
         match: Match?,
-        widthProvider: () -> Int
+        widthProvider: () -> Int,
+        initialTitle: String? = null,
+        fetchRemote: Boolean = true
     ) {
         // 卡片独占一行：前后若无换行则补 \n，避免卡片跟在正文右侧溢出（ReplacementSpan 内联时不自动换行）
         val needLeadingNL = hit.start > 0 && builder[hit.start - 1] != '\n'
@@ -195,13 +206,17 @@ object LinkCards {
         if (needLeadingNL) { card.append('\n'); pos = 1 }
         card.append("\uFFFC")
         val kind = match?.kind ?: Kind.LINK
-        val span = LinkCardSpan(tv.context, kind, hit.url, hit.url, hit.anchorText, tv.paint.textSize, widthProvider)
+        val span = LinkCardSpan(
+            tv.context, kind, hit.url, hit.url,
+            initialTitle?.takeIf { it.isNotBlank() } ?: hit.anchorText,
+            tv.paint.textSize, widthProvider
+        )
         card.setSpan(span, pos, pos + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         card.setSpan(CardClickSpan(hit.url), pos, pos + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         if (needTrailingNL) card.append('\n')
         builder.replace(hit.start, hit.end, card)
         // 通用链接没有详情接口，标题保持链接文本/URL 本身，不发请求
-        if (match != null) fetchTitle(match, span, tv)
+        if (fetchRemote && match != null) fetchTitle(match, span, tv)
     }
 
     /** 评论普通链接：保留链接色 + 下划线外观，点击打开（站内路由，站外系统浏览器） */
@@ -416,6 +431,22 @@ object LinkCards {
             value.data
         }
 
+        /** 卡片名称左侧固定区域宽度（内边距 + 图标 + 类型文案 + 分隔线） */
+        private fun leadingWidth(): Float {
+            var w = padH
+            if (icon != null) w += iconSize + iconGap
+            w += labelPaint.measureText(kind.label) + dividerGap + dividerGap
+            return w
+        }
+
+        /** 卡片宽度随内容弹性变化，最大不超过行宽 */
+        private fun cardWidth(maxWidth: Int): Int {
+            val desired = leadingWidth() + titlePaint.measureText(title) + padH
+            return desired.toInt().coerceAtMost(maxWidth).coerceAtLeast(
+                leadingWidth().toInt().coerceAtMost(maxWidth)
+            ).coerceAtLeast(1)
+        }
+
         override fun getSize(
             paint: Paint, text: CharSequence, start: Int, end: Int,
             fm: Paint.FontMetricsInt?
@@ -426,14 +457,15 @@ object LinkCards {
                 it.top = it.ascent
                 it.bottom = it.descent
             }
-            return contentWidthProvider().coerceAtLeast(1)
+            return cardWidth(contentWidthProvider().coerceAtLeast(1))
         }
 
         override fun draw(
             canvas: Canvas, text: CharSequence, start: Int, end: Int,
             x: Float, top: Int, baseline: Int, bottom: Int, paint: Paint
         ) {
-            val width = contentWidthProvider().coerceAtLeast(1)
+            val available = contentWidthProvider().coerceAtLeast(1)
+            val width = cardWidth(available).coerceAtMost((available - x).toInt().coerceAtLeast(1))
             val rect = RectF(x, top.toFloat(), x + width, (top + cardHeight).toFloat())
             val path = Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) }
             canvas.drawPath(path, bgPaint)

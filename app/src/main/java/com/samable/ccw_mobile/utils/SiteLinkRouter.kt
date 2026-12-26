@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import com.samable.ccw_mobile.MainActivity
 import com.samable.ccw_mobile.R
@@ -14,6 +16,11 @@ import com.samable.ccw_mobile.ui.featured.FeaturedActivity
 import com.samable.ccw_mobile.ui.homepage.HomepageActivity
 import com.samable.ccw_mobile.ui.online.OnlineActivity
 import com.samable.ccw_mobile.ui.search.SearchActivity
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * 站内链接路由：识别 CCW 站内 URL 并跳转到对应原生页面，未命中则回落系统浏览器。
@@ -30,6 +37,7 @@ import com.samable.ccw_mobile.ui.search.SearchActivity
  * - www.ccw.site/mmo              → 联机作品页
  * - www.ccw.site/feed             → 动态栏目（MainActivity tab）
  * - www.ccw.site/                 → 首页栏目（MainActivity tab）
+ * - ccw.site/s/{code}             → 短链：先解析 302 目标，再按上述规则处理（见 [openOrBrowser]）
  */
 object SiteLinkRouter {
 
@@ -41,6 +49,19 @@ object SiteLinkRouter {
 
     /** 剪贴板可能是一段带链接的文字：从任意文本中提取 http(s) URL */
     private val TEXT_URL_REGEX = Regex("""https?://[^\s<>"'\uFFFC]+""", RegexOption.IGNORE_CASE)
+
+    /** 短链 https://ccw.site/s/{code} 或 https://www.ccw.site/s/{code} */
+    private val SHORT_LINK_REGEX = Regex("""https?://(?:www\.)?ccw\.site/s/[A-Za-z0-9]+""", RegexOption.IGNORE_CASE)
+
+    /** 解析短链重定向用：手动只取 302 Location，不跟随下载目标页 */
+    private val shortLinkClient by lazy {
+        OkHttpClient.Builder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .build()
+    }
 
     /** URL 尾部常见正文标点（链接本身不会以这些字符结尾） */
     private val TRAILING_PUNCT = ".,;:!?、。，！？）】》\"'"
@@ -103,14 +124,63 @@ object SiteLinkRouter {
         }
     }
 
-    /** 站内链接走原生页，否则用系统浏览器打开 */
+    /**
+     * 站内链接走原生页，否则用系统浏览器打开。
+     * ccw.site 短链（/s/{code}）本身不对应任何原生页：先解析出它 302 到的目标页再按同一规则处理
+     * （见 [openShortLink]），作品 / 文章等的分享短链不必再白白跳到浏览器。
+     */
     fun openOrBrowser(context: Context, url: String?) {
         if (url.isNullOrBlank()) return
         if (handle(context, url)) return
+        if (isShortLinkUrl(url)) {
+            openShortLink(context, url)
+            return
+        }
+        openInBrowser(context, url)
+    }
+
+    /** 用系统浏览器打开；没有可用浏览器时提示 */
+    private fun openInBrowser(context: Context, url: String) {
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
         } catch (e: Exception) {
             Toast.makeText(context, R.string.open_link_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // ===================== 短链点击 =====================
+
+    /** 短链解析结果缓存（短链 → 目标页 URL）：同一条短链再次点击免网络往返 */
+    private val shortLinkTargets = ConcurrentHashMap<String, String>()
+
+    /** 正在解析的短链：解析期间的重复点击直接忽略，避免一次点击跳两个页面 */
+    private val resolvingShortLinks = ConcurrentHashMap.newKeySet<String>()
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    /**
+     * 点击 ccw.site 短链：后台跟随 302 拿到目标页（[resolveShortLink]），目标命中站内规则 →
+     * 应用内跳原生页；否则（站外 / 未支持的页面 / 解析失败）→ 把短链原样交给系统浏览器，
+     * 由浏览器完成跳转。
+     */
+    private fun openShortLink(context: Context, shortUrl: String) {
+        shortLinkTargets[shortUrl]?.let { target ->
+            if (!handle(context, target)) openInBrowser(context, shortUrl)
+            return
+        }
+        if (!resolvingShortLinks.add(shortUrl)) return
+        thread {
+            val target = resolveShortLink(shortUrl)
+            if (target != null) shortLinkTargets[shortUrl] = target
+            resolvingShortLinks.remove(shortUrl)
+            mainHandler.post {
+                // 解析期间宿主页面可能已关闭：退回应用 Context，避免拿失效的页面上下文启动
+                val ctx = (context as? Activity)?.takeIf { !it.isFinishing && !it.isDestroyed }
+                    ?: context.applicationContext
+                if (target == null || !handle(ctx, target)) openInBrowser(ctx, shortUrl)
+            }
         }
     }
 
@@ -129,6 +199,48 @@ object SiteLinkRouter {
             }
         }
         return false
+    }
+
+    /** 从文本中提取第一条 ccw.site 短链；没有返回 null */
+    fun findShortLink(text: String?): String? {
+        if (text.isNullOrBlank()) return null
+        return SHORT_LINK_REGEX.find(text)?.value
+    }
+
+    /**
+     * 解析短链：跟随服务端 302 拿到目标页 URL（如 /student/{oid}?sharer=...）。
+     * 阻塞网络调用，需在后台线程执行；失败返回 null。
+     */
+    fun resolveShortLink(shortUrl: String?): String? {
+        if (shortUrl.isNullOrBlank()) return null
+        var current = shortUrl.trim()
+        return try {
+            repeat(4) {
+                val request = Request.Builder().url(current).head().build()
+                shortLinkClient.newCall(request).execute().use { response ->
+                    val location = response.header("Location")?.takeIf { it.isNotBlank() } ?: return null
+                    val next = response.request.url.resolve(location)?.toString() ?: return null
+                    if (!isShortLinkUrl(next)) return next
+                    current = next
+                }
+            }
+            null
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** 是否仍为 /s/{code} 形态的 ccw.site 短链 */
+    private fun isShortLinkUrl(url: String): Boolean {
+        val uri = try {
+            Uri.parse(url)
+        } catch (e: Exception) {
+            return false
+        }
+        val host = uri.host?.lowercase() ?: return false
+        if (host != "ccw.site" && !host.endsWith(".ccw.site")) return false
+        val segments = uri.pathSegments
+        return segments.size >= 2 && segments[0] == "s" && segments[1].isNotBlank()
     }
 
     /**

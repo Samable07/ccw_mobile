@@ -247,7 +247,9 @@ class CommentAdapter(
 
         // 内容：评论区只渲染 markdown 图片，其它标记（含表情的「分类名_表情名」下划线）原样显示
         // linkCards：主评论里的站内链接（作品/文章/用户）渲染为可点击的通栏卡片，其余链接显示为下划线蓝链
-        holder.content.text = MarkdownRenderer.renderComment(comment.content, holder.content, onImageClick, linkCards = true)
+        holder.content.text = MarkdownRenderer.renderComment(
+            comment.content, holder.content, onImageClick, linkCards = true, htmlInfo = comment.ext?.htmlInfo
+        )
 
         // 点赞状态（已点赞显示实心爱心 + 强调色）
         bindLikeState(holder.likeIcon, holder.like, comment)
@@ -709,7 +711,9 @@ class CommentAdapter(
         // 回复内容：同样只渲染图片，其余标记原样显示；楼中楼回复不显示链接卡片，
         // 链接统一显示为带下划线的可点击链接（点击按站内路由/系统浏览器打开）。
         // 仅楼中楼回复（被回复对象不是根评论作者）才显示"回复 @xxx："前缀，@xxx 用主题强调色
-        val rendered = MarkdownRenderer.renderComment(reply.content, content, onImageClick, linkCards = false)
+        val rendered = MarkdownRenderer.renderComment(
+            reply.content, content, onImageClick, linkCards = false, htmlInfo = reply.ext?.htmlInfo
+        )
         val receiverName = reply.receiver?.name
         val nested = when {
             reply.replyToId != null && reply.parentId != null -> reply.replyToId != reply.parentId

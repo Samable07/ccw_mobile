@@ -22,6 +22,7 @@ import com.samable.ccw_mobile.model.StudentProfileResponse
 import com.samable.ccw_mobile.ui.homepage.HomepageActivity
 import com.samable.ccw_mobile.ui.login.LoginActivity
 import com.samable.ccw_mobile.ui.personalinfo.PersonalInfoActivity
+import com.samable.ccw_mobile.utils.AuthSessionManager
 import com.samable.ccw_mobile.utils.CookieManager
 import com.samable.ccw_mobile.utils.ThemePlaceholder
 import com.samable.ccw_mobile.utils.UpdateManager
@@ -29,7 +30,10 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.thread
 
 class ProfileFragment : Fragment(), ScrollToTopFragment {
@@ -294,10 +298,56 @@ class ProfileFragment : Fragment(), ScrollToTopFragment {
             .show()
     }
 
+    /** 服务端注销进行中：忽略重复点击的「登出」 */
+    private var loggingOut = false
+
+    /**
+     * 退出登录。与网页端一致：先让服务端作废 token，再清本机登录态。
+     * 服务端注销不了（断网等）时不悄悄退出，交给用户决定是否仍要在这台设备上退出。
+     */
     private fun performLogout() {
-        CookieManager.clearSession(requireContext())
-        updateLoginState()
-        Toast.makeText(requireContext(), "已登出", Toast.LENGTH_SHORT).show()
+        if (loggingOut) return
+        loggingOut = true
+        // 请求期间用户可能离开「我的」页，清理本机登录态不能因此半途而废，所以不挂在视图生命周期上
+        val appContext = requireContext().applicationContext
+        val token = CookieManager.getToken(appContext)
+        CoroutineScope(Dispatchers.IO).launch {
+            val revoked = try {
+                AuthSessionManager.logoutFromServer(token.orEmpty())
+                true
+            } catch (e: Exception) {
+                false
+            }
+            withContext(Dispatchers.Main) {
+                loggingOut = false
+                if (revoked) {
+                    clearLocalSession(appContext)
+                } else if (_binding != null && isAdded) {
+                    // 页面已经离开就保持登录，不做提示，下次再退
+                    showLogoutFailedDialog()
+                }
+            }
+        }
+    }
+
+    private fun showLogoutFailedDialog() {
+        AppDialog.Builder(requireContext())
+            .title(R.string.logout_failed_title)
+            .message(R.string.logout_failed_message)
+            .negative(R.string.cancel)
+            .positive(R.string.logout_anyway) { clearLocalSession(requireContext().applicationContext) }
+            .show()
+    }
+
+    /** 只清本机登录态，不影响服务端的 token */
+    private fun clearLocalSession(context: android.content.Context) {
+        CookieManager.clearSession(context)
+        // 退出登录时一并清掉动态页的 KukeChat 会话和保存的自动登录密码
+        com.samable.ccw_mobile.utils.KukeChatApi.logoutAndForget(context)
+        if (_binding != null && isAdded) {
+            updateLoginState()
+            Toast.makeText(context, "已登出", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onDestroyView() {

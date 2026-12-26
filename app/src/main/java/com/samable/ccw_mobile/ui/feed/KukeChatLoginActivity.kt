@@ -45,7 +45,11 @@ class KukeChatLoginActivity : BaseActivity() {
         if (KukeChatApi.isLoggedIn(this)) {
             setResult(RESULT_OK)
             finish()
+            return
         }
+        // 预填上次保存的账号密码，token 失效时方便直接重新登录
+        KukeChatApi.savedAccount(this)?.let { account.setText(it) }
+        KukeChatApi.savedPassword(this)?.let { password.setText(it) }
     }
 
     private fun doLogin() {
@@ -61,6 +65,8 @@ class KukeChatLoginActivity : BaseActivity() {
         thread {
             try {
                 KukeChatApi.login(appContext, name, pwd)
+                // 记住账号密码：KukeChat token 失效时自动重新登录
+                KukeChatApi.saveCredentials(appContext, name, pwd)
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     setResult(RESULT_OK)

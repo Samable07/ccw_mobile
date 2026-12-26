@@ -43,6 +43,7 @@ import com.samable.ccw_mobile.ui.article.ArticleDetailActivity
 import com.samable.ccw_mobile.ui.comment.CommentAdapter
 import com.samable.ccw_mobile.ui.article.ImagePreviewActivity
 import com.samable.ccw_mobile.ui.creation.CreationDetailActivity
+import com.samable.ccw_mobile.ui.follow.FollowListActivity
 import com.samable.ccw_mobile.ui.search.ArticleAdapter
 import com.samable.ccw_mobile.utils.BadgeHelper
 import com.samable.ccw_mobile.utils.CommentImageUploader
@@ -337,6 +338,22 @@ class HomepageActivity : BaseActivity() {
         // 关注按钮：仅他人主页显示
         binding.btnFollow.visibility = if (viewStudentOid == null) View.GONE else View.VISIBLE
         binding.btnFollow.setOnClickListener { toggleFollow() }
+
+        // 粉丝统计：点击进入关注 / 粉丝列表（默认粉丝 Tab）
+        binding.statFollowContainer.setOnClickListener {
+            val oid = viewStudentOid
+                ?: CookieManager.getStudentOid(this)
+                ?: CookieManager.getUid(this)
+            if (oid.isNullOrBlank()) {
+                Toast.makeText(this, "请先登录", Toast.LENGTH_SHORT).show()
+            } else {
+                startActivity(
+                    Intent(this, FollowListActivity::class.java)
+                        .putExtra(FollowListActivity.KEY_STUDENT_OID, oid)
+                        .putExtra(FollowListActivity.KEY_INIT_TAB, FollowListActivity.TAB_FOLLOWER)
+                )
+            }
+        }
 
         // 作品列表（自己与他人共用）
         setupWorks()

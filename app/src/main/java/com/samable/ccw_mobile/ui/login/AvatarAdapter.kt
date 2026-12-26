@@ -5,8 +5,8 @@ import com.samable.ccw_mobile.utils.ThemePlaceholder
 
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.drawable.ShapeDrawable
-import android.graphics.drawable.shapes.OvalShape
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.samable.ccw_mobile.R
 import com.samable.ccw_mobile.utils.LoginAccount
+import kotlin.math.roundToInt
 
 /**
  * 登录页账号列表适配器：
@@ -46,6 +47,12 @@ class AvatarAdapter(
 
     fun clearSelection() {
         selectedPosition = -1
+        notifyDataSetChanged()
+    }
+
+    /** 按 UID 选中账号（启动自动填充、切换登录方式回退账号时同步高亮） */
+    fun selectUid(uid: String) {
+        selectedPosition = accounts.indexOfFirst { it.uid == uid }
         notifyDataSetChanged()
     }
 
@@ -127,12 +134,17 @@ class AvatarAdapter(
 
             // 选中绿圈（删除模式下不显示选中态）
             if (isSelected && !deleteMode) {
-                val drawable = ShapeDrawable(OvalShape()).apply {
-                    paint.color = ThemeManager.accentColor(itemView.context)
-                    paint.style = Paint.Style.STROKE
-                    paint.strokeWidth = 3f
+                // 描边向内缩 2dp：整圈 2dp 描边都落在 56dp 视图内，不会被裁切
+                val density = itemView.resources.displayMetrics.density
+                val inset = (2f * density).roundToInt()
+                val ring = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.TRANSPARENT)
+                    setStroke((2f * density).roundToInt(), ThemeManager.accentColor(itemView.context))
                 }
-                vSelected.background = drawable
+                vSelected.background = LayerDrawable(arrayOf(ring)).apply {
+                    setLayerInset(0, inset, inset, inset, inset)
+                }
                 vSelected.visibility = View.VISIBLE
                 ivAvatar.alpha = 1.0f
             } else {

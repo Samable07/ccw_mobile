@@ -478,6 +478,38 @@
     <string name="login_password">密码</string>
     <string name="login_remember_password">记住密码</string>
     <string name="login_button">登录</string>
+    <string name="login_mode_password">密码登录</string>
+    <string name="login_mode_sms">验证码登录</string>
+    <string name="login_phone">手机号</string>
+    <string name="login_phone_invalid">请输入正确的手机号</string>
+    <string name="login_sms_code">验证码</string>
+    <string name="login_sms_code_invalid">请输入正确的验证码</string>
+    <string name="login_sms_send">获取验证码</string>
+    <string name="login_sms_sending">发送中…</string>
+    <string name="login_sms_resend">重新获取验证码</string>
+    <string name="login_sms_countdown">%1$ds后重试</string>
+    <string name="login_sms_sent">验证码已发送至 +%1$s %2$s</string>
+    <string name="login_sms_send_failed">验证码发送失败，请稍后重试</string>
+    <string name="login_sms_wrong">手机号或验证码不正确</string>
+    <string name="login_sms_notice">手机号未注册绑定共创世界，将为你注册新账号；未满 18 岁请在监护人指导下使用。\n受运营商政策影响，部分手机号可能收不到验证码，可改用密码登录。</string>
+    <string name="login_sms_registered">注册成功，已自动登录</string>
+    <string name="login_agree_required">请先阅读并同意用户协议与隐私政策</string>
+    <string name="login_agree_prefix">我已阅读并同意</string>
+    <string name="login_agree_format">%1$s、%2$s和%3$s</string>
+    <string name="login_agreement_user">《用户协议》</string>
+    <string name="login_agreement_privacy">《隐私协议》</string>
+    <string name="login_agreement_kids">《儿童隐私政策》</string>
+    <string name="login_network_error">网络请求失败，请稍后重试</string>
+    <string name="captcha_slider_title">安全验证</string>
+    <string name="captcha_slider_refresh">换一张</string>
+    <string name="captcha_slider_loading">加载中…</string>
+    <string name="captcha_slider_load_failed">加载失败，请点「换一张」重试</string>
+    <string name="captcha_slider_hint">按住滑块拖动完成拼图</string>
+    <string name="captcha_slider_verifying">验证中…</string>
+    <string name="captcha_slider_passed">验证通过</string>
+    <string name="captcha_slider_failed">验证失败，请再试一次</string>
+    <string name="captcha_slider_expired">验证码已失效，正在重新获取</string>
+    <string name="captcha_slider_error">网络异常，请重试</string>
     <string name="article_body_tab">正文</string>
     <string name="comments">评论</string>
     <string name="article_comment_hint">写下你的评论...</string>
@@ -517,6 +549,9 @@
     <string name="dialog_logout_title">确认登出</string>
     <string name="dialog_logout_message">确定要退出登录吗？</string>
     <string name="dialog_ok">确定</string>
+    <string name="logout_failed_title">退出登录失败</string>
+    <string name="logout_failed_message">无法连接服务器，账号在服务端的登录状态还没有注销。仍要在这台设备上退出吗？</string>
+    <string name="logout_anyway">仍然退出</string>
     <string name="toast_like_action_failed">点赞操作失败</string>
     <string name="toast_comment_wait">文章信息加载中，请稍后再试</string>
     <string name="toast_comment_auth_invalid">登录信息异常，请重新登录</string>
@@ -567,4 +602,17 @@
     <string name="cc_growth_up">▲ %1$s</string>
     <string name="cc_growth_down">▼ %1$s</string>
     <string name="badge_preview_icon_desc">勋章图标</string>
+
+    <!-- 关注 / 粉丝列表 -->
+    <string name="follow_list_title">关注与粉丝</string>
+    <string name="follow_list_tab_following">关注</string>
+    <string name="follow_list_tab_follower">粉丝</string>
+    <string name="follow_list_empty_following">暂无关注</string>
+    <string name="follow_list_empty_follower">暂无粉丝</string>
+    <string name="follow_list_load_failed">加载失败，点击重试</string>
+    <string name="follow_list_loading_more">加载中…</string>
+    <string name="follow_list_action_failed">操作失败，请稍后再试</string>
+    <string name="follow_list_unknown_user">未知用户</string>
+    <string name="follow_list_bio_placeholder">Ta 最近很忙，还来不及写签名</string>
+    <string name="follow_list_login_required">请先登录</string>
 </resources>

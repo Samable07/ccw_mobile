@@ -84,6 +84,11 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- 关注 / 粉丝列表 -->
+        <activity
+            android:name=".ui.follow.FollowListActivity"
+            android:exported="false" />
+
         <!-- 软件设置 -->
         <activity
             android:name=".ui.settings.SettingsActivity"
@@ -156,7 +161,8 @@
         <activity
             android:name=".ui.login.LoginActivity"
             android:exported="false"
-            android:theme="@style/Theme.Ccw_mobile" />
+            android:theme="@style/Theme.Ccw_mobile"
+            android:windowSoftInputMode="adjustResize" />
 
     </application>
 
